@@ -1,0 +1,36 @@
+.training-navigation {
+  display:flex;
+  align-items:center;
+  gap:.45rem;
+  margin-inline-start:auto;
+}
+.training-navigation #auto-next[aria-pressed=true] {
+  background:#263546;
+  border-color:#819db6;
+  color:#e4edf4;
+}
+#mobile-training-navigation:empty { display:none; }
+@media (max-width:700px) {
+  .masthead .top {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    gap:.3rem .6rem;
+  }
+  .masthead nav {
+    grid-column:1 / -1;
+    grid-row:2;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+  }
+  .masthead .sound-menu { grid-column:2; grid-row:1; }
+  .masthead .sound-menu .card { left:auto; right:0; }
+  .page-title { margin:.8rem 0 .45rem; gap:.2rem; }
+  #mobile-training-navigation .training-navigation {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    gap:.5rem;
+    margin:.4rem 0 0;
+  }
+  #mobile-training-navigation button { min-height:44px; }
+}
