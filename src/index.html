@@ -94,8 +94,13 @@
           <div class="flow" id="play-setup">
             <label>Module<select id="play-module"></select></label>
             <label>Starting position<select id="play-line"></select></label>
-            <label>Your moves<select id="play-length"><option value="6">6</option><option value="8" selected>8</option><option value="10">10</option></select></label>
+            <label>Your moves<select id="play-length"><option value="6">6</option><option value="8" selected>8</option><option value="10">10</option><option value="game">Until game over</option></select></label>
             <label>Play mode<select id="play-guidance"><option value="coach">Coach mode</option><option value="free">Free play</option></select></label>
+            <label>Opponent strength<select id="play-strength">
+              <option value="8" selected>Training</option>
+              <option value="14">Strong</option>
+              <option value="20">Full strength</option>
+            </select></label>
             <button type="button" class="primary" id="play-start">Start position</button>
           </div>
           <div class="flow" id="exam-setup" hidden>
@@ -107,6 +112,8 @@
           <div id="practice-quiz" class="flow" hidden></div>
           <div class="actions" id="practice-actions">
             <button type="button" id="practice-next" hidden>Next position</button>
+            <button type="button" id="play-undo" hidden>Undo move</button>
+            <button type="button" id="play-to-end" hidden>Play to game end</button>
             <button type="button" id="play-stop" hidden>Finish and review</button>
           </div>
           <div id="practice-moves" class="moves"></div>

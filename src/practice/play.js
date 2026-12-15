@@ -1,5 +1,6 @@
 let livePractice=null;
 let practiceMode="play";
+const opponentStrengthKey="vamachess-opponent-strength";
 
 function viewFen(game,at) {
   const history=game.history({verbose:true});
@@ -48,12 +49,15 @@ function renderPractice() {
   const P=livePractice;
   $("practice-type").value=practiceMode;
   $("page-title").textContent=P?.kind==="position" ? "Game position" : practiceMode==="play"?"Play from here":"Mixed exam";
-  $("page-detail").textContent=P?.kind==="position" ? "From imported PGN" : "";
+  $("page-detail").textContent=practiceMode==="play"?engineDescription():"";
   const setup=!P || P.done;
   $("play-setup").hidden=!setup || practiceMode!=="play";
   $("exam-setup").hidden=!setup || practiceMode!=="exam";
   $("practice-next").hidden=!(P?.kind==="exam" && P.step==="next" && !P.done);
-  $("play-stop").hidden=!(P?.kind==="play" && !P.done && P.own.length>0);
+  const playing=P?.kind==="play";
+  $("play-undo").hidden=!(playing && (P.own.length || P.tentative));
+  $("play-to-end").hidden=!(playing && Number.isFinite(P.limit) && !P.game.isGameOver());
+  $("play-stop").hidden=!(playing && !P.done && P.own.length>0);
   $("practice-quiz").hidden=true;
   $("practice-quiz").replaceChildren();
   $("practice-results").replaceChildren();
@@ -61,7 +65,7 @@ function renderPractice() {
   $("move-quality").hidden=true;
   refreshExamCalendar();
   if (!P) {
-    if (practiceMode==="play") practiceFeedback("Start from a course position","Играй 6–10 своих ходов против Stockfish и разбери самое дорогое решение.");
+    if (practiceMode==="play") practiceFeedback("Start from a course position","Выбери лимит ходов или сыграй партию против Stockfish до конца.");
     else practiceFeedback("10 positions without hints","В части позиций после хода нужно выбрать план. Результат появится после всего экзамена.");
   } else if (P.kind==="play") renderPlay(P);
   else if (P.kind==="exam") renderExam(P);
@@ -78,9 +82,11 @@ function startPlay() {
   enterPlay(game,line,group,papers[group].side,$("play-guidance").value==="coach");
 }
 
-function enterPlay(game,line,group,white,coach) {
-  livePractice={kind:"play",group,white,coach,line,game,own:[],limit:Number($("play-length").value),
-    done:false,wait:false,view:null,grades:new Map(),attempted:0};
+function enterPlay(game,line,group,white,coach,limit,skill=Number($("play-strength").value)) {
+  const length=$("play-length").value;
+  livePractice={kind:"play",group,white,coach,line,game,own:[],
+    limit:limit ?? (length==="game"?Infinity:Number(length)),skill,
+    done:false,wait:false,view:null,grades:new Map(),attempted:0,revision:0};
   cancelPremove();
   selected=hinted="";
   flipped=false;
@@ -89,10 +95,42 @@ function enterPlay(game,line,group,white,coach) {
   else if (game.turn()!==(livePractice.white?"w":"b")) replyPlay(livePractice);
 }
 
+function resetPlayTurn(P) {
+  P.revision++;
+  Object.assign(P,{done:false,wait:false,view:null,promo:null,tentative:null,coachFeedback:null,
+    attemptGrade:null,reviewing:false,review:null,error:"",message:""});
+  selected=hinted="";
+  cancelPremove();
+}
+
+function undoPlayMove(P) {
+  if (P?.kind!=="play") return;
+  const beforeUndo=P.game.history().length;
+  const at=P.tentative ? beforeUndo : P.own.pop()?.at;
+  if (at==null) return;
+  resetPlayTurn(P);
+  for (let ply=beforeUndo;ply>at;ply--) P.game.undo();
+  for (const ply of P.grades.keys()) {
+    if (ply>=at) P.grades.delete(ply);
+  }
+  renderPractice();
+}
+
+function playToGameEnd(P) {
+  if (P?.kind!=="play" || P.game.isGameOver()) return;
+  P.limit=Infinity;
+  if (P.done) {
+    resetPlayTurn(P);
+    if (P.game.turn()!==(P.white?"w":"b")) return replyPlay(P);
+  }
+  renderPractice();
+}
+
 function renderPlay(P) {
   const ready=P.done && !P.reviewing;
+  const count=Number.isFinite(P.limit)?`${P.own.length} of ${P.limit}`:`${P.own.length} played`;
   const title=P.error?"Engine paused":P.reviewing?"Reviewing your moves":P.done?"Practice complete":
-    P.tentative?"Checking your move":P.wait?"Stockfish to move":P.coachFeedback?"Try again":`Your move · ${P.own.length} of ${P.limit}`;
+    P.tentative?"Checking your move":P.wait?"Stockfish to move":P.coachFeedback?"Try again":`Your move · ${count}`;
   practiceFeedback(title,P.error || P.coachFeedback?.text || P.message || (P.own.length?P.line.title:P.line.note));
   if (P.coachFeedback && !P.done && !P.wait) {
     const tip=node("button",P.coachFeedback.shown?"Hide engine line":"Show engine line","small-button");
@@ -120,7 +158,7 @@ function renderPlay(P) {
     const show=node("button","View position","small-button");
     show.addEventListener("click",()=>{P.view=a.at;renderPractice();});
     const retry=node("button","Retry from here","small-button");
-    retry.addEventListener("click",()=>enterPlay(gameFrom(P.game.history().slice(0,a.at)),P.line,P.group,P.white,true));
+    retry.addEventListener("click",()=>enterPlay(gameFrom(P.game.history().slice(0,a.at)),P.line,P.group,P.white,true,P.limit,P.skill));
     const actions=node("div","","actions");
     actions.append(show,retry);
     review.append(actions);$("practice-results").append(review);
@@ -134,14 +172,16 @@ function renderPlay(P) {
 
 async function replyPlay(P) {
   if (P!==livePractice || P.done || P.wait) return;
+  const revision=P.revision;
   P.wait=true;
   const started=performance.now();
   if (tab==="practice") renderPractice();
   try {
-    const answer=await evaluateFen(P.game.fen(),{nodes:16000,skill:8});
+    const nodes=P.skill===20?110000:P.skill===14?45000:16000;
+    const answer=await evaluateFen(P.game.fen(),{nodes,skill:P.skill,opponent:true});
     const remaining=450-(performance.now()-started);
     if (remaining>0 && tab==="practice") await new Promise(resolve=>setTimeout(resolve,remaining));
-    if (P!==livePractice || P.done) return;
+    if (P!==livePractice || P.done || P.revision!==revision) return;
     P.wait=false;
     if (!answer.move) return finishPlay(P,"Game over.");
     const at=P.game.history().length;
@@ -151,7 +191,7 @@ async function replyPlay(P) {
     if (P.game.isGameOver() || P.own.length>=P.limit) return finishPlay(P,
       P.game.isCheckmate()?"Checkmate.":P.game.isDraw()?"Draw.":"Move target reached.");
   } catch(error) {
-    if (P!==livePractice || P.done) return;
+    if (P!==livePractice || P.done || P.revision!==revision) return;
     P.wait=false;P.error=error.message;
   }
   if (P===livePractice && tab==="practice") {
@@ -162,6 +202,7 @@ async function replyPlay(P) {
 
 async function finishPlay(P,message) {
   if (P.done) return;
+  const revision=P.revision;
   P.done=true;P.wait=false;P.error="";P.message=message;P.reviewing=Boolean(P.own.length);
   P.tentative=null;P.attemptGrade=null;
   cancelPremove();
@@ -169,8 +210,9 @@ async function finishPlay(P,message) {
   if (tab==="practice") renderPractice();
   try {
     for (const step of P.own) {
-      if (P!==livePractice) return;
+      if (P!==livePractice || P.revision!==revision) return;
       const report=await reviewForPlay(P,step.at,step.move).task;
+      if (P!==livePractice || P.revision!==revision) return;
       if (report.loss>=55 && (!P.review || report.loss>P.review.loss)) {
         P.review={at:step.at,loss:report.loss,played:step.move.san,playedCp:report.played.cp,
           best:pvSan(step.move.before,report.best.pv.slice(0,1))[0],bestCp:report.best.cp,
@@ -179,10 +221,13 @@ async function finishPlay(P,message) {
     }
     if (P.own.length && !P.review) P.message+=" На проверенной глубине крупной ошибки в сыгранных ходах не нашёл.";
     if (P.coach&&P.attempted) P.message+=` Принято ${P.own.length} из ${P.attempted} попыток.`;
-  } catch(error) { P.error=error.message; }
-  finally {
-    P.reviewing=false;
-    if (P===livePractice && tab==="practice") renderPractice();
+  } catch(error) {
+    if (P===livePractice && P.revision===revision) P.error=error.message;
+  } finally {
+    if (P===livePractice && P.revision===revision) {
+      P.reviewing=false;
+      if (tab==="practice") renderPractice();
+    }
   }
 }
 
@@ -239,6 +284,7 @@ function coachExplanation(game,played,best,reply) {
 
 async function coachMove(P,uci,show=false) {
   if(P!==livePractice||P.wait||P.done) return;
+  const revision=P.revision;
   const fen=P.game.fen();
   const candidate=new Chess(fen).move(asMove(uci));
   P.wait=true;P.error="";P.coachFeedback=null;P.attemptGrade=null;P.tentative=candidate;
@@ -247,7 +293,7 @@ async function coachMove(P,uci,show=false) {
   try {
     const review=await reviewPracticeMove(candidate);
     const {best,played}=review;
-    if(P!==livePractice||P.done) return;
+    if (P!==livePractice || P.done || P.revision!==revision) return;
     P.wait=false;P.tentative=null;
     if(!show && best.move!==uci && review.loss>85) {
       P.coachFeedback={best:best.move,pv:best.pv,text:coachExplanation(P.game,candidate,best,played),shown:false};
@@ -264,7 +310,7 @@ async function coachMove(P,uci,show=false) {
     if (P.game.isGameOver()) return finishPlay(P,P.game.isCheckmate()?"Checkmate.":"Draw.");
     await replyPlay(P);
   } catch(error) {
-    if(P!==livePractice||P.done) return;
+    if (P!==livePractice || P.done || P.revision!==revision) return;
     P.wait=false;P.tentative=null;P.error=error.message;
     if(tab==="practice") renderPractice();
   }
@@ -280,6 +326,10 @@ function initializePractice() {
   });
   $("play-module").addEventListener("change",()=>{livePractice=null;flipped=false;refreshPlayLines();renderPractice();});
   $("play-line").addEventListener("change",()=>{livePractice=null;renderPractice();});
+  const strength=$("play-strength");
+  const saved=loadState(opponentStrengthKey,"8");
+  if (["8","14","20"].includes(saved)) strength.value=saved;
+  strength.addEventListener("change",()=>storeState(opponentStrengthKey,strength.value));
   $("play-start").addEventListener("click",startPlay);
   $("continue-line").addEventListener("click",()=>{
     if (!exercise?.done || exercise.line.source!=="course") return;
@@ -287,6 +337,8 @@ function initializePractice() {
     $("play-module").value=exercise.group;refreshPlayLines(exercise.line);
     changeTab("practice");startPlay();
   });
+  $("play-undo").addEventListener("click",()=>undoPlayMove(livePractice));
+  $("play-to-end").addEventListener("click",()=>void playToGameEnd(livePractice));
   $("play-stop").addEventListener("click",()=>{if(livePractice)finishPlay(livePractice,"Practice stopped.");});
   $("exam-start").addEventListener("click",()=>startExam());
   $("exam-review").addEventListener("click",()=>startExam(true));

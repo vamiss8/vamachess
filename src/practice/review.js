@@ -81,10 +81,10 @@ function reviewForPlay(P,at,move,review=null) {
   P.grades.set(at,result);
   task.then(checked=>{
     result.review=checked;
-    if (P===livePractice && tab==="practice") refreshPracticeGrades(P);
+    if (P===livePractice && P.grades.get(at)===result && tab==="practice") refreshPracticeGrades(P);
   },()=>{
     result.failed=true;
-    if (P===livePractice && tab==="practice") refreshPracticeGrades(P);
+    if (P===livePractice && P.grades.get(at)===result && tab==="practice") refreshPracticeGrades(P);
   });
   return result;
 }
