@@ -1,0 +1,11 @@
+{
+  "name": "vamachess",
+  "private": true,
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "stockfish": "^19.0.2"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}
