@@ -162,8 +162,13 @@ def build():
         key_plies = {"vienna": 6, "french": 5, "white": 2, "black": 1, "dutch": 3, "scandi": 4, "gambits":4, "defenses":3}
         early = min(len(line["uci"]), key_plies[group])
         weight += line_counter[(color, tuple(line["uci"][:early]))] ** .5
-        routes[group].append({"title": line["title"], "s": line["san"], "u": line["uci"], "p": frames,
-                              "note": line["note"], "source": line["source"], "actual": actual, "weight": round(weight, 2)})
+        route = {"title": line["title"], "s": line["san"], "u": line["uci"], "p": frames,
+                 "note": line["note"], "source": line["source"], "actual": actual, "weight": round(weight, 2)}
+        if "drillAt" in line:
+            ply = line["drillAt"]
+            assert start_at <= ply < len(line["uci"]) and (ply % 2 == 0) == color
+            route["drillAt"] = ply
+        routes[group].append(route)
 
     theory = []
     variants = json.loads((COURSE / "openings.json").read_text(encoding="utf-8"))

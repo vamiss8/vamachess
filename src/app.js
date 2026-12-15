@@ -235,7 +235,7 @@ function showTraining() {
   status();
 }
 
-function startLine(group, line, at = data.starts[group]) {
+function startLine(group, line, at = line.drillAt ?? data.starts[group]) {
   clearTimer();
   cancelPremove();
   exercise = {group, line, white:papers[group].side, at, wrong:false, done:false, wait:false};
