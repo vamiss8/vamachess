@@ -1,0 +1,20 @@
+VAMACHESS FOR WINDOWS
+
+1. Extract the entire ZIP into a writable folder.
+2. Open Start vamachess.cmd. Keep its window open while you study.
+3. Use Analysis > Chess.com Sync to check the sync status.
+
+The launcher uses Python 3.9 or newer. It connects only to the public
+Chess.com archive for vamiss8. No Chess.com sign-in is required.
+
+Progress is written automatically to trainer-progress.json in this folder.
+To transfer existing progress, open the older HTML in the same browser,
+use Progress > Download backup, then restore it in the launched trainer
+through Progress > Restore from file.
+
+Chess.com sync checks for new public games while the trainer is open and
+catches up when reopened. Confirmed mistakes go to Training > Positions
+from your games > New games. Chess.com's public archive may be delayed.
+
+You can open vamachess.html directly for offline practice. In this mode,
+use Progress to connect a save file or download a backup.
