@@ -7,19 +7,6 @@ COURSE = ROOT / "data" / "course"
 ARCHIVE = ROOT / "data" / "archive"
 
 
-def parse_lines():
-    lines = []
-    for row in (COURSE / "repertoire.txt").read_text(encoding="utf-8").splitlines():
-        group, title, moves, note = row.split("|")
-        board = chess.Board()
-        san, uci = [], []
-        for token in moves.split():
-            move = board.parse_san(token)
-            san.append(board.san(move))
-            uci.append(move.uci())
-            board.push(move)
-        lines.append(dict(group=group, title=title, san=san, uci=uci, note=note, source="course"))
-    return lines
 
 
 def color_for(group):

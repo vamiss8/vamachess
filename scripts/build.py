@@ -7,7 +7,7 @@ import html as markup
 import zipfile
 from pathlib import Path
 
-from course import ARCHIVE, COURSE, ROOT, bucket, color_for, parse_lines, prefix
+from course import ARCHIVE, COURSE, ROOT, bucket, color_for, prefix
 from marble import marble_samples
 import chess
 
@@ -28,6 +28,21 @@ def count(games):
 
 def valid_url(url):
     return bool(re.fullmatch(r"https://www\.chess\.com/game/(?:live|daily)/\d+", url))
+
+
+def parse_lines():
+    lines = []
+    for row in (COURSE / "repertoire.txt").read_text(encoding="utf-8").splitlines():
+        group, title, moves, note = row.split("|")
+        board = chess.Board()
+        san, uci = [], []
+        for token in moves.split():
+            move = board.parse_san(token)
+            san.append(board.san(move))
+            uci.append(move.uci())
+            board.push(move)
+        lines.append(dict(group=group, title=title, san=san, uci=uci, note=note, source="course"))
+    return lines
 
 
 def build():
