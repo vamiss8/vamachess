@@ -1,0 +1,71 @@
+const {chromium} = require("playwright-core");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const {pathToFileURL} = require("node:url");
+
+(async () => {
+  const browser = await chromium.launch({channel:"chrome", headless:true});
+  try {
+    const page = await browser.newPage({offline:true, viewport:{width:375,height:667}, isMobile:true, hasTouch:true});
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(pathToFileURL(path.resolve(__dirname, "../dist/vamachess/vamachess.html")).href);
+    const next = page.getByRole("button", {name:"Next line", exact:true});
+    const toggle = page.getByRole("button", {name:"Auto-next", exact:true});
+    const board = await page.locator("#board").boundingBox();
+    const button = await next.boundingBox();
+    assert.ok(button.y >= board.y+board.height && button.y+button.height <= 667);
+    assert.equal(await page.getByRole("heading", {name:"Module plan"}).count(), 0);
+    assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+
+    await page.clock.install();
+    const finishLine = () => page.evaluate(() => {
+      const group = $("module").value;
+      const line = data.lines[group][0];
+      startLine(group, line, line.u.length-1);
+      if (!exercise.wait) attempt(line.u.at(-1), false);
+    });
+    const stillDone = () => page.evaluate(() => exercise.done);
+    await finishLine();
+    await page.clock.runFor(450);
+    assert.equal(await stillDone(), true);
+    await page.clock.runFor(3000);
+    assert.equal(await stillDone(), true);
+
+    await toggle.tap();
+    await page.clock.runFor(2400);
+    assert.equal(await stillDone(), true);
+    await page.waitForFunction(() => !exercise.done);
+    await finishLine();
+    await page.clock.runFor(450);
+    await next.tap();
+    await page.evaluate(() => window.testExercise = exercise);
+    await page.clock.runFor(3100);
+    assert.equal(await page.evaluate(() => exercise === window.testExercise), true);
+
+    await page.locator("#module").selectOption("errors");
+    const nextPosition = page.getByRole("button", {name:"Next position", exact:true});
+    assert.equal(await nextPosition.count(), 1);
+    await page.evaluate(() => attempt(allowed()[0], false));
+    await page.clock.runFor(6400);
+    assert.equal(await stillDone(), true);
+    await page.waitForFunction(() => !exercise.done);
+
+    await page.evaluate(() => attempt(allowed()[0], false));
+    await toggle.tap();
+    await page.clock.runFor(7200);
+    assert.equal(await stillDone(), true);
+    await toggle.tap();
+    await page.getByRole("button", {name:"Theory", exact:true}).tap();
+    await page.clock.runFor(7200);
+    assert.equal(await nextPosition.isVisible(), false);
+    await page.reload();
+    assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+    await page.setViewportSize({width:1360,height:850});
+    await page.waitForFunction(() => $("training-navigation").parentElement.id === "training-actions");
+    assert.deepEqual(errors, []);
+    console.log("Mobile Next line placement, completion timers, manual skip, cancellation and persisted toggle verified");
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
