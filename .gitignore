@@ -1,0 +1,18 @@
+# Build and local dependencies
+/dist/
+/node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+
+# Player data and local analysis inputs
+*-progress.json
+trainer-progress*.json
+.progress-*.tmp
+*.pgn
+/data/archive/raw/
+
+# Test outputs and OS metadata
+/test-results/
+.DS_Store
+Thumbs.db
