@@ -21,10 +21,9 @@ function marbleBuffer(take) {
   return buffer;
 }
 
-function playImpact(take,start,level,rate=1) {
+function playImpact(take,start,level) {
   const source=audio.createBufferSource(), levelNode=audio.createGain();
   source.buffer=marbleBuffer(take);
-  source.playbackRate.value=rate;
   levelNode.gain.value=level;
   source.connect(levelNode);levelNode.connect(gain);source.start(start);
   source.onended=()=>{source.disconnect();levelNode.disconnect();};
@@ -48,24 +47,15 @@ function enableAudio() {
 function playSound(kind) {
   if (!audio||audio.state!=="running"||audioSettings.muted||audioSettings.volume<=0) return;
   const now=audio.currentTime;
-  if (kind==="wrong") {
-    playImpact("move2",now,.75,.77);
-    playImpact("move2",now+.075,.52,.70);
-  } else if (kind==="done") {
-    playImpact("move3",now,.54,.91);
-    playImpact("move1",now+.064,.72,1.05);
-    playImpact("move3",now+.135,.66,1.17);
-  } else {
-    const capture=kind.startsWith("capture");
-    const take=capture?"capture":movementTakes[movementTake++%movementTakes.length];
-    playImpact(take,now,capture ? .92 : .84);
-    if (kind.endsWith("check")) playImpact("move3",now+.05,.42,1.12);
-  }
+  if (kind==="move") {
+    const take=movementTakes[movementTake++%movementTakes.length];
+    playImpact(take,now,.84);
+  } else playImpact(kind,now,kind==="capture" ? .92 : .84);
 }
 
-function moveSound(san) {
-  const kind=san?.includes("x")?"capture":"move";
-  playSound(/[+#]$/.test(san||"")?kind+"-check":kind);
+function moveSound(san="") {
+  if (/[+#]$/.test(san)) playSound("check");
+  else playSound(san.includes("x") ? "capture" : "move");
 }
 
 function mergeAudioSettings(saved) {

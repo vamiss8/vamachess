@@ -28,13 +28,35 @@ const square=(page,name)=>page.locator(`[data-square=${name}]`);
   assert.equal(await page.evaluate(()=>pendingPremove),null);
   await page.locator(".sound-menu summary").click();
   await button(page,"Test sound").click();
-  const signal=await page.evaluate(()=>{
-    const b=marbleBuffer("move1"),g=b.getChannelData(0);
-    const capture=marbleBuffer("capture").getChannelData(0);
-    return {duration:b.duration,peak:g.reduce((m,x)=>Math.max(m,Math.abs(x)),0),tail:Math.abs(g.at(-1)),
-      capturePeak:capture.reduce((m,x)=>Math.max(m,Math.abs(x)),0)};
+  await page.waitForFunction(()=>audio?.state==="running");
+  const sounds=await page.evaluate(async()=>{
+    const expected=["white","black","white","black","check","check","check","wrong","done"];
+    const buffers=await soundBuffers;
+    const played=[];
+    const start=AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start=function(when) {
+      const match=[...buffers].find(([,buffer])=>buffer===this.buffer);
+      played.push({event:match?.[0],when,duration:this.buffer.duration});
+      return start.call(this,when);
+    };
+    try {
+      await moveSound("Nf3","w");
+      await moveSound("Nc6","b");
+      await moveSound("exd5","w");
+      await moveSound("dxe4","b");
+      await moveSound("Bb5+","w");
+      await moveSound("Nxf3+","b");
+      await moveSound("Qxh7#","w");
+      await playSound("wrong");
+      await playSound("done");
+      return {played,expected:expected.filter(event=>Object.hasOwn(soundSources,event))};
+    } finally { AudioBufferSourceNode.prototype.start=start; }
   });
-  assert.ok(signal.duration<.09 && signal.peak>.55 && signal.capturePeak>signal.peak && signal.tail<.01,JSON.stringify(signal));
+  assert.deepEqual(sounds.played.map(event=>event.event),sounds.expected);
+  const lastCheck=sounds.played.filter(event=>event.event==="check").at(-1);
+  const done=sounds.played.find(event=>event.event==="done");
+  if (lastCheck && done) assert.ok(done.when>=lastCheck.when+lastCheck.duration);
+  assert.equal(await page.locator(".sound-menu input[type=file]").count(),0);
   await page.locator(".sound-menu summary").click();
   await button(page,"Practice").click();
   await page.locator("#eval-strip").waitFor();
@@ -91,5 +113,5 @@ const square=(page,name)=>page.locator(`[data-square=${name}]`);
   assert.ok(!await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
   assert.deepEqual(errors,[]);
   await chrome.close();
-  console.log("Brand, full archive, marble move audio, premoves, eval, grades and coach replay checked");
+  console.log("Brand, full archive, board audio, premoves, eval, grades and coach replay checked");
 })().catch(err=>{console.error(err);process.exit(1);});
