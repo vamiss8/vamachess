@@ -63,6 +63,29 @@ const {pathToFileURL} = require("node:url");
     assert.equal(await toggle.getAttribute("aria-pressed"), "true");
     await page.setViewportSize({width:1360,height:850});
     await page.waitForFunction(() => $("training-navigation").parentElement.id === "training-actions");
+    const sampled=await page.evaluate(() => {
+      $("module").value="french";
+      $("mode").value="main";
+      const pool=data.lines.french.filter(line=>line.source==="course");
+      localStorage.removeItem(trainingCycleKey("french","main"));
+      const seen=new Set();
+      for (let i=0;i<pool.length;i++) {
+        newExercise();
+        seen.add(exercise.line);
+      }
+      const last=exercise.line;
+      newExercise();
+      const different=last!==exercise.line;
+      const deep=data.lines.french.find(line=>line.drillAt);
+      startLine("french",deep);
+      return {unique:seen.size,total:pool.length,different,startsAtReply:exercise.at===deep.drillAt};
+    });
+    assert.equal(sampled.unique,sampled.total);
+    assert.ok(sampled.different && sampled.startsAtReply);
+    await page.locator("#module").selectOption("vienna");
+    const chosen=await page.evaluate(() => trainingLineKey(exercise.line));
+    await page.reload();
+    assert.equal(await page.evaluate(() => trainingLineKey(exercise.line)),chosen);
     assert.deepEqual(errors, []);
     console.log("Mobile Next line placement, completion timers, manual skip, cancellation and persisted toggle verified");
   } finally {

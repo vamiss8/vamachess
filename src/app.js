@@ -265,6 +265,9 @@ function weighted(items, weight) {
   return items.at(-1);
 }
 
+const trainingCycleKey=(group,mode)=>"vamachess-training-cycle/"+group+"/"+mode;
+const trainingLineKey=line=>line.u.join(" ");
+
 function newExercise() {
   const group = $("module").value;
   const mode = $("mode").value;
@@ -302,13 +305,26 @@ function newExercise() {
     const choice=weighted([...candidates.values()], c => 1+c.item.misses);
     return startLine(group,choice.line,choice.i);
   }
-  let eligible=lines.filter(line => (mode==="wide" || line.source==="course") && line!==exercise?.line);
+  const cycleKey=trainingCycleKey(group,mode);
+  const completed=loadState(cycleKey,[]);
+  const covered=new Set(Array.isArray(completed)?completed:[]);
+  const pool=mode==="wide"?lines:lines.filter(line=>line.source==="course");
+  if (pool.includes(exercise?.line)) covered.add(trainingLineKey(exercise.line));
+  let eligible=pool.filter(line=>!covered.has(trainingLineKey(line)));
+  if (!eligible.length) {
+    covered.clear();
+    eligible=pool;
+  }
+  const previous=exercise?.line?trainingLineKey(exercise.line):null;
+  const different=eligible.filter(line=>trainingLineKey(line)!==previous);
+  if (different.length) eligible=different;
   if (mode==="wide") {
-    const rare=eligible.filter(line => line.source==="engine");
+    const rare=eligible.filter(line=>line.source==="engine");
     if (rare.length && Math.random()<.57) eligible=rare;
   }
-  const line=weighted(eligible.length?eligible:lines,
-    item => item.weight * (item.source==="course" ? 1 : .6));
+  const line=weighted(eligible,item=>item.weight*(item.source==="course"?1:.6));
+  covered.add(trainingLineKey(line));
+  storeState(cycleKey,[...covered]);
   startLine(group,line);
 }
 
