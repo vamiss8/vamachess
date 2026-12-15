@@ -1,0 +1,155 @@
+Vienna Gambit Accepted · Knight retreats to g8
+Vienna Gambit Accepted · 5…Bc5
+Vienna Gambit Accepted · 5…Ne7
+Vienna Gambit Accepted · Knight on e4
+Vienna Gambit Accepted · Knight on d5
+Vienna Gambit Accepted · Knight on h5
+Vienna Gambit Declined · 3…d5 Main Line
+Vienna Gambit Declined · 5…Bc5
+Vienna Gambit Declined · 5…Nc6
+Vienna Gambit Declined · Exchange on d4
+Vienna Gambit Declined · 4…Ng4
+Vienna Gambit Declined · 4…d4
+3…Nc6 · Two Center Pawns
+3…d6 · Development with Nf3
+3…Nxe4 · Central Tactics
+3…Bc5 · Capture on e5
+3…c6 · Capture on e5
+3…Bd6 · Capture with Tempo
+Max Lange Defense · Bc4 Setup
+2…Nc6 · 3…Bc5
+2…Nc6 · 3…Bb4
+2…Nc6 · 3…f5
+2…Bc5 · Nf3 Setup
+2…Bc5 · Early …d6
+2…d6 · Taking the Center
+2…d6 · Holding e5
+2…Bb4 · Playing against the Pin
+2…c6 · Taking the Center with d4
+2…c5 · Central Control
+2…Qh4 · Defending e4 with Tempo
+2…f6 · Taking the Center
+2…d5 · Early Counterstrike
+Advance Variation · Pressure on d4
+Advance Variation · 6.Be2
+Advance Variation · Milner–Barry Gambit
+Advance Variation · 4.Nf3
+Advance Variation · 4.dxc5
+Advance Variation · 4.c4
+Advance Variation · 2.Nf3 and 3.e5
+Advance Variation · 2.Nc3 and 3.e5
+Advance Variation · 2.e5 Move Order
+Exchange Variation · Symmetrical Structure
+Exchange Variation · 4.Bd3
+Exchange Variation · Early c4
+Exchange Variation · Early Nf3
+Exchange Variation · Early Nc3
+Exchange Variation · Early Bc4
+Classical Variation · Steinitz Variation
+Classical Variation · 4.Bg5
+Classical Variation · 4.exd5
+Classical Variation · 4.Bd3
+Winawer Variation · Main Line
+Winawer Variation · Early Queen Attack
+Tarrasch Variation · 3…c5
+Tarrasch Variation · 4.e5
+Tarrasch Variation · 4.c3
+Rubinstein Variation
+Two Knights Attack
+King's Indian Attack Setup
+2.Nf3 and 3.d3
+2.Qf3 · Central Counterplay
+2.f4 · Closed Center
+2.b3 · Pressure on e4
+2.c3 · Early Pawn Move
+2.Bb5 · Central Reply
+2.Qh5 · Development with Tempo
+Scandinavian Defense · Queen on a5
+Scandinavian Defense · Queen on d6
+Scandinavian Defense · Queen Retreat to d8
+2…Nf6 · Knight Recaptures
+2…Nf6 · 3…Bg4
+2…Nf6 · 3…e6
+2…c6 · Pawn Recapture
+2…e6 · Gambit
+Caro–Kann Defense · 3…Bf5
+Caro–Kann Defense · 3…c5
+Caro–Kann Defense · 3…e6
+French Defense as White · 3.e5 and …c5
+French Defense as White · Bishop on d7
+Sicilian Defense · Alapin against 2…d5
+Sicilian Defense · Alapin against 2…Nf6
+Sicilian Defense · 2…e6
+Sicilian Defense · 2…Nc6
+Sicilian Defense · 2…d6
+Alekhine Defense · 2…Nd5
+Alekhine Defense · 2…Ng8
+Pirc Defense · Classical Setup
+Philidor Defense via 1…d6
+Modern Defense · 1…g6
+Nimzowitsch Defense · 1…Nc6 and 2…d5
+Owen Defense · 1…b6
+St. George Defense · 1…a6
+1…b5 · Early Flank Pawn
+1…f6 · Taking the Center
+1…f5 · Capture on f5
+Classical Dutch Defense · White Fianchetto
+Classical Dutch Defense · 2.g3
+London System · 2.Bf4
+London System · Delayed Bf4
+Staunton Gambit
+Anti-Dutch · 2.Bg5
+Anti-Dutch · 2.Nc3
+Krejcik Gambit · 2.g4
+Colle System
+English Opening · 1…e5 and 2.Nc3
+English Opening · 2.g3
+English Opening · 2.Nf3
+Réti Opening · 2.c4
+Réti Opening · 2.g3
+Réti Opening · 2.d4
+Polish Opening · 1.b4
+Larsen's Opening · 1.b3
+Bird's Opening · 1.f4
+Dunst Opening · 1.Nc3
+King's Fianchetto Opening · 1.g3
+Van 't Kruijs Opening · 1.e3
+Grob Opening · 1.g4
+Mieses Opening · 1.d3
+Vienna Gambit Accepted · Early 5…d5
+Vienna Gambit Declined · 5…Bg4
+2…Bb4 · Exchange on c3
+2…g6 · Early Fianchetto
+Winawer Variation · Exchange Variation
+Winawer Variation · 4.a3
+Tarrasch Variation · Queen Recapture
+Classical Variation · 4.e5 and 5.Nf3
+Exchange Variation · Early Bg5
+Caro–Kann Defense · Early c4
+Sicilian Defense · Alapin with Early …g6
+Modern Defense · Early …c5
+Classical Dutch Defense · Nc3 Setup
+Anti-Dutch · 2.h3
+English Opening · 2.e3
+Réti Opening · 2.b3
+King's Gambit Accepted
+King's Gambit · Falkbeer Countergambit
+King's Gambit Declined · …Bc5
+Evans Gambit · Bishop Retreat to a5
+Evans Gambit · Bishop Retreat to c5
+Italian Game · Evans Gambit Declined
+Scotch Game · Classical Variation
+Scotch Game · Four Knights
+Smith–Morra Gambit Accepted
+Smith–Morra Gambit · Alapin Transposition
+Danish Gambit Accepted
+Caro–Kann Defense · Classical Variation
+Caro–Kann Defense · Advance Variation
+Caro–Kann Defense · Exchange Variation
+Sicilian Defense · Dragon Variation
+Sicilian Defense · Against the Alapin
+Sicilian Defense · Closed Variation
+Queen's Gambit Declined
+Queen's Gambit · Slav Defense
+King's Indian Defense · Classical Variation
+King's Indian Defense · Sämisch Variation
