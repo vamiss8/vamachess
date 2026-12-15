@@ -1,4 +1,4 @@
-"""Local launcher for vamachess, using only the Python standard library."""
+"""Local launcher for vamachess."""
 
 import argparse
 import datetime as dt
@@ -16,11 +16,14 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from native_engine import NativeEngine
+
 FOLDER = Path(__file__).resolve().parent
 TRAINER = FOLDER / "vamachess.html"
 if not TRAINER.is_file():
     TRAINER = FOLDER / "dist" / "vamachess" / "vamachess.html"
 PROGRESS = FOLDER / "trainer-progress.json"
+native_engine = NativeEngine(FOLDER / "native-engine" / "stockfish.exe")
 ACCOUNT = "vamiss8"
 API = f"https://api.chess.com/pub/player/{ACCOUNT}/games"
 FIRST_MONTH = "2026-12"
@@ -155,9 +158,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {"error": "Only the local trainer address can make requests."})
         url = urllib.parse.urlsplit(self.path)
         if url.path == "/":
+            engine_type = b' data-engine="native"' if native_engine.available else b""
             body = TRAINER.read_bytes().replace(
                 b'<meta name="trainer-runtime" content="standalone">',
-                b'<meta name="trainer-runtime" content="local">',
+                b'<meta name="trainer-runtime" content="local"' + engine_type + b">",
                 1,
             )
             return self.send_body(200, body, "text/html; charset=utf-8")
@@ -176,10 +180,25 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(503, {"error": "Chess.com is unavailable. The trainer will retry."})
         self.reply(404, {"error": "Not found."})
 
+    def analyze_position(self):
+        if not native_engine.available:
+            return self.reply(503, {"error": "Native Stockfish is unavailable."})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 2048:
+                return self.reply(413, {"error": "Engine request is too large."})
+            return self.reply(200, native_engine.analyze(json.loads(self.rfile.read(length))))
+        except (ValueError, UnicodeError):
+            return self.reply(400, {"error": "Invalid engine request."})
+        except RuntimeError as error:
+            return self.reply(503, {"error": str(error)})
+
     def do_POST(self):
         if (not self.address_allowed() or self.headers.get("Origin") != ORIGIN or
                 self.headers.get("X-Trainer-Request") != "1"):
-            return self.reply(403, {"error": "Only the local trainer can write this file."})
+            return self.reply(403, {"error": "Only the local trainer can make this request."})
+        if self.path == "/api/engine":
+            return self.analyze_position()
         if self.path != "/api/progress":
             return self.reply(404, {"error": "Not found."})
         try:
@@ -249,6 +268,8 @@ def main():
         pass
     finally:
         server.server_close()
+        with native_engine.lock:
+            native_engine.close()
 
 
 if __name__ == "__main__":

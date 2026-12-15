@@ -1,11 +1,13 @@
 # Build and local dependencies
 /dist/
 /node_modules/
+/native-engine/
 __pycache__/
 *.py[cod]
 .venv/
 
 # Player data and local analysis inputs
+/assets/sounds/*.mp3
 *-progress.json
 trainer-progress*.json
 .progress-*.tmp

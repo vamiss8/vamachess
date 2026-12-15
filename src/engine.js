@@ -2,6 +2,11 @@ let engineWorker=null;
 let engineReady=null;
 let engineQueue=Promise.resolve();
 const engineData=$("engine-files");
+let useNativeEngine=document.querySelector('meta[name="trainer-runtime"]')?.dataset.engine==="native";
+
+function engineDescription() {
+  return useNativeEngine?"Stockfish 19 · Native":"Stockfish 19 · Browser Lite";
+}
 
 function uciTask(worker,commands,done) {
   return new Promise((resolve,reject)=>{
@@ -74,8 +79,20 @@ function searchLines(output) {
   return depth==null ? [[...first.values()].at(-1)] : [first.get(depth),second.get(depth)];
 }
 
-function evaluateFen(fen,{nodes=20000,skill=20,root="",multipv=1}={}) {
+function evaluateFen(fen,{nodes=20000,skill=20,root="",multipv=1,opponent=false}={}) {
   const load=async()=>{
+    if (useNativeEngine) {
+      try {
+        const response=await fetch("/api/engine",{
+          method:"POST",headers:{"X-Trainer-Request":"1","Content-Type":"application/json"},
+          body:JSON.stringify({fen,nodes,skill,root,multipv,opponent})
+        });
+        if (response.ok) return await response.json();
+        if (response.status!==400) useNativeEngine=false;
+      } catch {
+        useNativeEngine=false;
+      }
+    }
     try {
       const worker=await getEngine();
       const side=fen.split(" ")[1];

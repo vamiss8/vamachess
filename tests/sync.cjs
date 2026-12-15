@@ -14,11 +14,11 @@ let testFolder;
 async function startTestServer() {
   await fs.mkdir(testRoot,{recursive:true});
   testFolder=await fs.mkdtemp(path.join(testRoot,"sync-"));
-  for (const file of ["trainer_server.py","vamachess.html"]) {
+  for (const file of ["trainer_server.py","native_engine.py","vamachess.html"]) {
     await fs.copyFile(path.join(root,"dist","vamachess",file),path.join(testFolder,file));
   }
   server=spawn(process.env.VAMACHESS_PYTHON || "python",
-    ["trainer_server.py","--no-browser","--port","0"],{cwd:testFolder,windowsHide:true});
+    ["-B","trainer_server.py","--no-browser","--port","0"],{cwd:testFolder,windowsHide:true});
   return new Promise((resolve,reject)=>{
     const timeout=setTimeout(()=>reject(Error("The isolated trainer did not start.")),10000);
     server.on("error",error=>{clearTimeout(timeout);reject(error);});
@@ -40,7 +40,7 @@ async function stopTestServer() {
     await stopped;
   }
   if (testFolder) {
-    for (const file of ["trainer_server.py","vamachess.html","trainer-progress.json"]) {
+    for (const file of ["trainer_server.py","native_engine.py","vamachess.html","trainer-progress.json"]) {
       await fs.rm(path.join(testFolder,file),{force:true});
     }
     await fs.rmdir(testFolder);

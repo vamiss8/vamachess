@@ -16,5 +16,10 @@ Chess.com sync checks for new public games while the trainer is open and
 catches up when reopened. Confirmed mistakes go to Training > Positions
 from your games > New games. Chess.com's public archive may be delayed.
 
+Optional native engine on Windows: place the official Stockfish 19 binary
+at native-engine/stockfish.exe, then install the Python chess package:
+    python -m pip install chess==1.11.2
+The launcher otherwise uses the engine embedded in the HTML.
+
 You can open vamachess.html directly for offline practice. In this mode,
 use Progress to connect a save file or download a backup.

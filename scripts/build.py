@@ -278,7 +278,7 @@ def main():
             .replace("CHESS_LICENSE", markup.escape((runtime / "chess.js" / "LICENSE").read_text(encoding="utf-8"))))
     RELEASE.mkdir(parents=True, exist_ok=True)
     OUT.write_text(html, encoding="utf-8")
-    files = ("Start vamachess.cmd", "trainer_server.py", "START HERE.txt")
+    files = ("Start vamachess.cmd", "trainer_server.py", "native_engine.py", "START HERE.txt")
     for name in files:
         shutil.copyfile(ROOT / name, RELEASE / name)
     package = DIST / "vamachess.zip"
