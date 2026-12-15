@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="trainer-runtime" content="standalone">
+<title>vamachess</title>
+<style>/* CSS */</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="top wrap">
+    <div class="brand"><span class="mark" aria-hidden="true">♞</span><strong>vamachess</strong></div>
+    <nav aria-label="Sections">
+      <button data-tab="train" aria-current="page">Training</button>
+      <button data-tab="theory">Theory</button>
+      <button data-tab="practice">Practice</button>
+      <button data-tab="map">Repertoire</button>
+      <button data-tab="report">Analysis</button>
+      <button data-tab="progress">Progress</button>
+    </nav>
+    <details class="sound-menu">
+      <summary>Sound</summary>
+      <div class="card flow">
+        <label>Volume <output id="volume-value" for="volume"></output><input id="volume" type="range" min="0" max="100" step="1"></label>
+        <label class="inline-field"><input id="mute-sounds" type="checkbox"> Mute</label>
+        <button type="button" id="test-sound">Test sound</button>
+      </div>
+    </details>
+  </div>
+</header>
+<main class="wrap">
+  <section id="workspace">
+    <div class="page-title"><h1 id="page-title">Vienna Game</h1><p class="page-detail" id="page-detail"></p></div>
+    <div class="layout">
+      <section class="board-pane" aria-label="Chessboard">
+        <div class="board-bar"><span id="opponent-label"></span><button type="button" class="quiet" id="flip">Flip board</button></div>
+        <div class="board-stage" id="board-stage">
+          <aside class="eval-strip" id="eval-strip" aria-label="Position evaluation" hidden>
+            <div class="eval-track"><div class="eval-white" id="eval-white"></div><div class="eval-mark"></div>
+              <span class="eval-score" id="eval-score">…</span></div>
+          </aside>
+          <div class="board" id="board" aria-label="Board position"></div>
+        </div>
+        <div id="mobile-training-navigation"></div>
+        <div class="board-bar lower"><span id="player-label"></span><span id="turn-label" class="turn"></span></div>
+      </section>
+      <div class="side">
+        <section class="card" id="training-controls">
+          <div class="fields">
+            <label>Module<select id="module"></select></label>
+            <label>Mode<select id="mode">
+              <option value="main">Main lines</option>
+              <option value="wide">Include rare replies</option>
+              <option value="review">Due for review</option>
+            </select></label>
+          </div>
+          <label id="card-filter" hidden>Game positions<select id="error-family"></select></label>
+          <div class="feedback" id="feedback" data-kind="neutral" aria-live="polite">
+            <strong id="feedback-title"></strong><p id="feedback-body"></p>
+            <a id="example-link" href="#" target="_blank" rel="noopener" hidden>Open game</a>
+          </div>
+          <div class="actions" id="training-actions">
+            <button type="button" id="hint">Hint</button>
+            <button type="button" id="reveal">Show move</button>
+            <button type="button" id="continue-line" hidden>Play from here</button>
+            <div class="training-navigation" id="training-navigation">
+              <button type="button" id="auto-next" aria-pressed="false">Auto-next</button>
+              <button type="button" class="primary" id="next">Next line</button>
+            </div>
+          </div>
+          <div class="moves" id="training-moves" aria-label="Current line moves"></div>
+          <div class="progress" id="progress"></div>
+        </section>
+        <section class="card" id="theory-controls" hidden>
+          <div class="fields">
+            <label>Opening<select id="theory-module"></select></label>
+            <label>Lines<select id="theory-source">
+              <option value="course">Course lines</option><option value="named">Named lines</option><option value="engine">Rare replies</option>
+            </select></label>
+          </div>
+          <label>Name, move, or ECO code<input id="line-query" type="search" placeholder="e.g. exf4 or C29"></label>
+          <label>Variation<select id="line-list"></select></label>
+          <div class="actions theory-nav">
+            <button type="button" id="first">Start</button><button type="button" id="back">Back</button><button type="button" id="forward">Forward</button>
+            <button type="button" id="practice-line" class="primary">Train</button>
+          </div>
+          <div class="moves" id="theory-moves" aria-label="Selected variation moves"></div>
+          <div class="feedback" data-kind="neutral"><strong id="theory-title"></strong><p id="theory-note"></p></div>
+        </section>
+        <section class="card flow" id="practice-controls" hidden>
+          <label>Practice<select id="practice-type"><option value="play">Play from here</option><option value="exam">Mixed exam</option></select></label>
+          <div class="flow" id="play-setup">
+            <label>Module<select id="play-module"></select></label>
+            <label>Starting position<select id="play-line"></select></label>
+            <label>Your moves<select id="play-length"><option value="6">6</option><option value="8" selected>8</option><option value="10">10</option></select></label>
+            <label>Play mode<select id="play-guidance"><option value="coach">Coach mode</option><option value="free">Free play</option></select></label>
+            <button type="button" class="primary" id="play-start">Start position</button>
+          </div>
+          <div class="flow" id="exam-setup" hidden>
+            <label>Scope<select id="exam-scope"><option value="core">Vienna Game and French Defense</option><option value="all">Full repertoire</option></select></label>
+            <div class="actions"><button type="button" class="primary" id="exam-start">Start 10-position exam</button><button type="button" id="exam-review">Retake exam</button></div>
+            <p id="exam-calendar" class="muted"></p>
+          </div>
+          <div class="feedback" id="practice-feedback" aria-live="polite"></div>
+          <div id="practice-quiz" class="flow" hidden></div>
+          <div class="actions" id="practice-actions">
+            <button type="button" id="practice-next" hidden>Next position</button>
+            <button type="button" id="play-stop" hidden>Finish and review</button>
+          </div>
+          <div id="practice-moves" class="moves"></div>
+          <section id="move-quality" class="move-quality" aria-label="Engine comparison" hidden></section>
+          <div id="practice-results" class="flow"></div>
+        </section>
+        <div class="card compact" id="advice"></div>
+      </div>
+    </div>
+  </section>
+  <section id="report" hidden></section>
+  <section id="repertoire-map" hidden></section>
+  <section id="progress-page" hidden></section>
+</main>
+<footer class="wrap footer">
+  <span>Personal trainer for completed games. Independent of Chess.com.</span>
+  <span><a href="https://api.chess.com/pub/player/vamiss8/games/archives" target="_blank" rel="noopener">Archive</a><a href="https://github.com/official-stockfish/Stockfish/releases/tag/sf_19" target="_blank" rel="noopener">Stockfish 19</a><a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noopener">Lichess opening names</a><a href="https://python-chess.readthedocs.io/en/latest/svg.html" target="_blank" rel="noopener" title="Adapted Colin M. L. Burnett chess pieces, BSD 3-Clause">Burnett chess pieces</a></span>
+</footer>
+<details class="wrap licenses"><summary>Licenses and credits</summary>
+<p>Stockfish.js 19 Lite Single, GPLv3. <a href="https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.2">Engine release and source code</a>.</p>
+<pre>ENGINE_LICENSE</pre><pre>CHESS_LICENSE</pre>
+</details>
+<!--
+Cburnett chess-piece artwork, adapted with a grayscale gradient and rasterized.
+Copyright (c) Colin M. L. Burnett.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+-->
+<script id="data" type="application/json">DATA_JSON</script>
+<script id="piece-images" type="application/json">PIECES_JSON</script>
+<script id="engine-files" type="application/json">ENGINE_JSON</script>
+<script id="marble-sounds" type="application/json">MARBLE_JSON</script>
+<script>/* CHESS */</script>
+<script>/* APP */</script>
+</body>
+</html>
