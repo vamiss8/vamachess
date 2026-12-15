@@ -344,7 +344,7 @@ function scheduleOpponent() {
     if (expected!==version || tab!=="train") return;
     exercise.at++;
     exercise.wait=false;
-    moveSound(exercise.line.s[exercise.at-1]);
+    moveSound(exercise.line.s[exercise.at-1],exercise.white?"b":"w");
     if (exercise.at<exercise.line.u.length) {
       writeFeedback(`Opponent played ${exercise.line.s[exercise.at-1]}`,"Выбери свой ответ.");
     }
@@ -419,6 +419,7 @@ function attempt(move, revealed) {
     exercise.finishPos=answer.to;
     exercise.last=move;
     exercise.solved=answer.san;
+    moveSound(answer.san,exercise.white?"w":"b");
     playSound("done");
     const comment = card.note ? card.note+"\n" : "";
     const analysis = `В партии было ${card.actual}. Оценка с твоей стороны при лучшем ходе ${cp(card.best)}, после игрового хода ${cp(card.after)}.\n`+
@@ -435,7 +436,7 @@ function attempt(move, revealed) {
     if (candidates.length) Object.assign(exercise,candidates[0]);
   }
   exercise.at++;
-  moveSound(actual);
+  moveSound(actual,exercise.white?"w":"b");
   exercise.wrong=false;
   writeFeedback(revealed?`Answer · ${actual}`:`Accepted · ${actual}`,"Продолжай вариант.","good");
   stepTraining();

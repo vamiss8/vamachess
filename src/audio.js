@@ -2,60 +2,53 @@ const soundKey="vamiss8-sound-v1";
 let audioSettings={volume:0.42,muted:false,changedAt:0,...loadState(soundKey,{})};
 let audio=null;
 let gain=null;
+let moveSoundEndsAt=0;
 
-const marbleSamples=JSON.parse($("marble-sounds").textContent);
-const marbleBuffers=new Map();
-const movementTakes=["move1","move2","move3"];
-let movementTake=0;
-
-function marbleBuffer(take) {
-  if (marbleBuffers.has(take)) return marbleBuffers.get(take);
-  const sample=atob(marbleSamples.takes[take]);
-  const buffer=audio.createBuffer(1,sample.length/2,marbleSamples.rate);
-  const samples=buffer.getChannelData(0);
-  for (let i=0;i<samples.length;i++) {
-    const word=sample.charCodeAt(2*i) | (sample.charCodeAt(2*i+1)<<8);
-    samples[i]=(word>=32768?word-65536:word)/32768;
-  }
-  marbleBuffers.set(take,buffer);
-  return buffer;
-}
-
-function playImpact(take,start,level) {
-  const source=audio.createBufferSource(), levelNode=audio.createGain();
-  source.buffer=marbleBuffer(take);
-  levelNode.gain.value=level;
-  source.connect(levelNode);levelNode.connect(gain);source.start(start);
-  source.onended=()=>{source.disconnect();levelNode.disconnect();};
-}
+const soundSources=JSON.parse($("board-sounds").textContent);
+let soundBuffers=null;
+let resumeAudio=null;
 
 function enableAudio() {
   if (audioSettings.muted || audioSettings.volume<=0) return;
   const Context=window.AudioContext||window.webkitAudioContext;
   if (!Context) return;
+
   try {
     if (!audio) {
       audio=new Context();
       gain=audio.createGain();
       gain.gain.value=audioSettings.volume;
       gain.connect(audio.destination);
+      soundBuffers=Promise.all(Object.entries(soundSources).map(async ([kind,encoded])=>{
+        const bytes=Uint8Array.from(atob(encoded),character=>character.charCodeAt(0));
+        try {
+          return [kind,await audio.decodeAudioData(bytes.buffer)];
+        } catch {
+          return [kind,null];
+        }
+      })).then(entries=>new Map(entries));
     }
-    if (audio.state==="suspended") void audio.resume().catch(()=>{});
+    if (audio.state!=="running") resumeAudio=audio.resume().catch(()=>{});
   } catch {}
 }
 
-function playSound(kind) {
-  if (!audio||audio.state!=="running"||audioSettings.muted||audioSettings.volume<=0) return;
-  const now=audio.currentTime;
-  if (kind==="move") {
-    const take=movementTakes[movementTake++%movementTakes.length];
-    playImpact(take,now,.84);
-  } else playImpact(kind,now,kind==="capture" ? .92 : .84);
+async function playSound(kind) {
+  if (!audio || !soundSources[kind] || audioSettings.muted || audioSettings.volume<=0) return;
+  const [buffers]=await Promise.all([soundBuffers,resumeAudio]);
+  const buffer=buffers.get(kind);
+  if (!buffer || audio.state!=="running" || audioSettings.muted || audioSettings.volume<=0) return;
+
+  const start=kind==="done"?Math.max(audio.currentTime,moveSoundEndsAt):audio.currentTime;
+  const source=audio.createBufferSource();
+  source.buffer=buffer;
+  source.connect(gain);
+  source.onended=()=>source.disconnect();
+  source.start(start);
+  if (kind==="white" || kind==="black" || kind==="check") moveSoundEndsAt=start+buffer.duration;
 }
 
-function moveSound(san="") {
-  if (/[+#]$/.test(san)) playSound("check");
-  else playSound(san.includes("x") ? "capture" : "move");
+function moveSound(san="",color="w") {
+  return playSound(/[+#]$/.test(san)?"check":color==="b"?"black":"white");
 }
 
 function mergeAudioSettings(saved) {
@@ -87,9 +80,8 @@ function initAudio() {
   addEventListener("keydown",enableAudio,{once:true,capture:true});
   $("volume").addEventListener("input",changeAudio);
   $("mute-sounds").addEventListener("change",changeAudio);
-  $("test-sound").addEventListener("click",async()=>{
+  $("test-sound").addEventListener("click",()=>{
     enableAudio();
-    if (audio?.state==="suspended") await audio.resume().catch(()=>{});
-    moveSound("Nf3");
+    void playSound($("sound-event").value);
   });
 }

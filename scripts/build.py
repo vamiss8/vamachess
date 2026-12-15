@@ -8,13 +8,28 @@ import zipfile
 from pathlib import Path
 
 from course import ARCHIVE, COURSE, ROOT, bucket, color_for, prefix
-from marble import marble_samples
 import chess
 
 SOURCE = ROOT / "src"
 DIST = ROOT / "dist"
 RELEASE = DIST / "vamachess"
 OUT = RELEASE / "vamachess.html"
+
+
+def bundled_sounds():
+    directory = ROOT / "assets" / "sounds"
+    filenames = {
+        "white": "white-move.mp3",
+        "black": "black-move.mp3",
+        "wrong": "error.mp3",
+        "done": "exercise-complete.mp3",
+        "check": "check-with-capture.mp3",
+    }
+    return {
+        event: base64.b64encode(sample.read_bytes()).decode("ascii")
+        for event, filename in filenames.items()
+        if (sample := directory / filename).is_file()
+    }
 
 
 def compact(data):
@@ -278,7 +293,7 @@ def main():
             .replace("/* CHESS */", wrapped.replace("</script", "<\\/script"))
             .replace("DATA_JSON", compact(data)).replace("PIECES_JSON", compact(pieces))
             .replace("ENGINE_JSON", compact(engine))
-            .replace("MARBLE_JSON", compact(marble_samples()))
+            .replace("SOUNDS_JSON", compact(bundled_sounds()))
             .replace("ENGINE_LICENSE", markup.escape((sf / "Copying.txt").read_text(encoding="utf-8").lstrip("\ufeff")))
             .replace("CHESS_LICENSE", markup.escape((runtime / "chess.js" / "LICENSE").read_text(encoding="utf-8"))))
     RELEASE.mkdir(parents=True, exist_ok=True)

@@ -186,7 +186,7 @@ async function replyPlay(P) {
     if (!answer.move) return finishPlay(P,"Game over.");
     const at=P.game.history().length;
     const response=P.game.move(asMove(answer.move));
-    moveSound(response.san);
+    moveSound(response.san,response.color);
     reviewForPlay(P,at,response);
     if (P.game.isGameOver() || P.own.length>=P.limit) return finishPlay(P,
       P.game.isCheckmate()?"Checkmate.":P.game.isDraw()?"Draw.":"Move target reached.");
@@ -259,7 +259,7 @@ function makePracticeMove(P,uci) {
   if (P.kind==="play" && P.coach) return coachMove(P,uci);
   const at=P.game.history().length;
   const move=P.game.move(asMove(uci));
-  moveSound(move.san);
+  moveSound(move.san,move.color);
   if (P.kind==="exam") return examMove(P,move);
   P.own.push({move,at});
   reviewForPlay(P,at,move);
@@ -306,7 +306,7 @@ async function coachMove(P,uci,show=false) {
     const move=P.game.move(asMove(uci));
     P.own.push({move,at});
     reviewForPlay(P,at,move,review);
-    moveSound(move.san);
+    moveSound(move.san,move.color);
     if (P.game.isGameOver()) return finishPlay(P,P.game.isCheckmate()?"Checkmate.":"Draw.");
     await replyPlay(P);
   } catch(error) {

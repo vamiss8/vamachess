@@ -25,6 +25,13 @@
       <div class="card flow">
         <label>Volume <output id="volume-value" for="volume"></output><input id="volume" type="range" min="0" max="100" step="1"></label>
         <label class="inline-field"><input id="mute-sounds" type="checkbox"> Mute</label>
+        <label>Event<select id="sound-event">
+          <option value="white">White move</option>
+          <option value="black">Black move</option>
+          <option value="wrong">Mistake</option>
+          <option value="done">Exercise complete</option>
+          <option value="check">Check or mate</option>
+        </select></label>
         <button type="button" id="test-sound">Test sound</button>
       </div>
     </details>
@@ -167,7 +174,7 @@ POSSIBILITY OF SUCH DAMAGE.
 <script id="data" type="application/json">DATA_JSON</script>
 <script id="piece-images" type="application/json">PIECES_JSON</script>
 <script id="engine-files" type="application/json">ENGINE_JSON</script>
-<script id="marble-sounds" type="application/json">MARBLE_JSON</script>
+<script id="board-sounds" type="application/json">SOUNDS_JSON</script>
 <script>/* CHESS */</script>
 <script>/* APP */</script>
 </body>
