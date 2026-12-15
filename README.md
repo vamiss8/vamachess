@@ -2,7 +2,7 @@
 
 vamachess is a personal chess training workspace built around **vamiss8**'s completed Chess.com games. It brings opening drills, a searchable theory library, engine practice, and a review queue into one local application. Controls and opening names are in English. Course notes and position explanations are in Russian.
 
-The bundled archive contains **962 standard games** across all time controls, with **957 games screened by Stockfish**. The initial result was 437 wins, 45 draws, and 480 losses. The course contains **155 authored lines**, **408 rare replies analyzed by Stockfish**, **1,250 named variations**, and **36 positions** selected from the archive. Newly synced games extend the Analysis report and can generate additional review positions.
+The bundled archive contains **962 standard games** across all time controls, with **957 games screened by Stockfish**. The initial result was 437 wins, 45 draws, and 480 losses. The course contains **155 authored lines**, **560 rare replies analyzed by Stockfish**, **1,250 named variations**, and **36 positions** selected from the archive. Newly synced games extend the Analysis report and can generate additional review positions.
 
 ## Quick start
 
@@ -34,18 +34,20 @@ To use the app offline, open **vamachess.html** directly in a modern browser. Th
 | Black | English, Réti, and flank openings | Responses to `1.c4`, `1.Nf3`, `1.b4`, and other starts. |
 | Black | Additional defenses | Caro–Kann, Sicilian Dragon, Queen's Gambit Declined, Slav, and King's Indian. |
 
+In **Include rare replies**, the deeper Vienna drills cover every legal reply after two additional setups. The deeper French drills do the same after `...Nfd7` in the Classical, after `2.Nf3 d5`, and after `...Nc6` in the Advance. New drills begin at the resulting position so the common opening moves are already on the board.
+
 ### Drills, automatic advancement, and review
 
-- **Main lines** samples the authored repertoire. **Include rare replies** also includes computer-checked branches. **Due for review** serves scheduled positions. Board feedback gives move prompts, hints, and an explanation at the end of the line.
+- **Main lines** samples the authored repertoire. **Include rare replies** also includes computer-checked branches. Both modes give more common or relevant lines priority within a cycle and show each distinct line once per cycle. The browser remembers which lines have appeared in the current cycle. **Due for review** serves scheduled positions. Board feedback gives move prompts, hints, and an explanation at the end of the line.
 - Use **Next line** to skip or start another exercise. In game-position drills the button reads **Next position**. On a phone, both controls sit directly below the board.
 - **Auto-next** advances after three seconds on completed opening lines and seven seconds on game positions. You can turn it off to read the explanation or play from the final position. It pauses outside Training and while the page is hidden. The setting is remembered in the current browser.
 - A clean result increases the interval before the next review. Hints, reveals, and mistakes make the position available for further review. A freshly synced game puzzle appears in the review queue before your first attempt.
 - Move pieces by tapping the origin and destination or by dragging. Queue one premove during the opponent's turn and cancel it with **Esc**. Right-drag between squares to draw an arrow. A two-by-one arrow bends at a right angle. Left-click the board to clear annotations.
-- **Sound** includes short marble-style move and capture sounds, with distinct feedback for checks, errors, and completion. Use the volume slider, mute setting, and **Test sound** to adjust it.
+- **Sound** uses the five MP3 clips packaged in the build. Regular moves and captures use the moving side’s clip. Checks, captures with check, and checkmates share the check clip. Use the volume slider, mute setting, and **Test sound** to adjust playback.
 
 ### Practice and exams
 
-**Play from here** starts a continuation from the chosen opening or position. Set the number of moves and choose **Coach mode** or **Free play**. Coach mode rolls back a serious error so you can try again, inspect an engine continuation, or play the suggested move.
+**Play from here** starts a continuation from the chosen opening or position. Set a move limit or select **Until game over**, then choose **Coach mode** or **Free play**. **Play to game end** removes the limit from an existing session. **Undo move** returns to the position before your last accepted move and takes back the engine reply. While the coach is assessing a tentative move, Undo cancels that attempt. Coach mode rolls back a serious error so you can try again, inspect an engine continuation, or play the suggested move.
 
 During engine practice and game review, the eval bar shows the position from White's perspective. Move grades appear on the board and in move history. The grades use vamachess's own rules and Stockfish scores.
 
@@ -60,7 +62,13 @@ During engine practice and game review, the eval bar shows the position from Whi
 3. For each confirmed error, the position before the played move becomes a one-move exercise. Open **Training → Positions from your games → New games** and set **Mode** to **Due for review**.
 4. Use **Practice this position** in **Analysis** to play multiple moves from the same position against the engine.
 
-When you paste PGN or import a PGN file manually, run the analysis and use **Add to review** on a selected position. The local browser runs the engine.
+When you paste PGN or import a PGN file manually, run the analysis and use **Add to review** on a selected position. The app embeds Stockfish.js 19 Lite Single as WebAssembly for standalone use on desktop and mobile. The Windows launcher can also use the full native engine.
+
+### Engine and opponent strength
+
+**Opponent strength** in Practice offers **Training**, **Strong**, and **Full strength**. Full strength gives the engine more search time and removes the opponent's skill handicap. The choice is saved in this browser.
+
+The Windows launcher can use full native Stockfish 19 for deeper analysis and engine play. Place the [official Windows executable](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19) at `native-engine/stockfish.exe` next to the launcher. Install `chess==1.11.2` into the launcher's Python and restart it. Practice displays the active engine. If native Stockfish is unavailable, the browser uses its embedded engine.
 
 ## Saves and phones
 
@@ -75,7 +83,7 @@ The layout supports phones. A static copy served over HTTPS can run the embedded
 
 ## Build from source
 
-Requirements for building are Python 3.10 or newer and Node.js 20 or newer with npm. The Windows launcher itself uses Python's standard library. The dependency lockfile pins chess.js and Stockfish.js. The Python dependency is used to parse openings and assemble the training data.
+Requirements for building are Python 3.10 or newer and Node.js 20 or newer with npm. The Windows launcher uses Python's standard library for sync and saves. The optional native engine also uses python-chess. The dependency lockfile pins chess.js and Stockfish.js. The Python dependency is used to parse openings and assemble the training data.
 
 ```powershell
 git clone https://github.com/vamiss8/vamachess.git
@@ -105,8 +113,10 @@ From the repository, open **Start vamachess.cmd** or run `python trainer_server.
 | `data/course/` | Authored lines, English titles, named lines, rare replies, and stable position identifiers. |
 | `data/archive/` | Normalized snapshot of public games, engine screening, and preselected position data. |
 | `assets/pieces/` | Grayscale piece source and PNGs plus the artwork license. |
-| `scripts/` | Course validation, sample synthesis, and Windows packaging. |
+| `scripts/` | Course validation, sound bundling, and Windows packaging. |
 | `tests/` | Browser regression checks. |
+
+For a build with personal sound clips, put `white-move.mp3`, `black-move.mp3`, `error.mp3`, `exercise-complete.mp3`, and `check-with-capture.mp3` in `assets/sounds/` before running the build. The build embeds the available MP3 files in the HTML for offline playback. Git ignores the local MP3 inputs.
 
 The build validates the move sequences with python-chess, keeps the archived position IDs stable, and embeds the course and browser engine in one page. If you expand the repertoire, keep the line and title files aligned and preserve the existing order in `position-ids.json` so old progress maps to the same positions. Generated builds, raw archives, local PGNs, and player save files are ignored by Git.
 
@@ -117,6 +127,7 @@ Build first and make sure Google Chrome is installed. The sync check uses an iso
 ```powershell
 node tests/navigation.cjs
 node tests/training.cjs
+node tests/play-continuation.cjs
 node tests/move-review.cjs
 node tests/backup.cjs
 node tests/sync.cjs
@@ -128,4 +139,3 @@ node tests/sync.cjs
 - Opening names and ECO data come from [Lichess chess-openings](https://github.com/lichess-org/chess-openings), CC0 1.0.
 - The browser engine is [Stockfish.js 19 Lite Single](https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.2), GPLv3. Legal move handling uses [chess.js](https://github.com/jhlywa/chess.js), BSD-2-Clause. The generated trainer includes their license texts.
 - The grayscale pieces adapt Colin M. L. Burnett's Cburnett set under BSD-3-Clause. See the [artwork license](assets/pieces/LICENSE.txt).
-- The stone contact sounds are synthesized by [the marble sample generator](scripts/marble.py).
