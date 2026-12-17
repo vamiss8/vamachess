@@ -131,7 +131,44 @@ async function clickMove(page,uci) {
   await mobile.goto(url);
   await mobile.getByRole("button",{name:"Practice",exact:true}).click();
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  const rotationPage=await (await browser.newContext({offline:true})).newPage();
+  await rotationPage.goto(url);
+  const picks=await rotationPage.evaluate(()=>{
+    const group="vienna";
+    const drills=new Map();
+    for (const line of data.lines[group].filter(line=>line.source==="course")) {
+      const drillAt=2*Math.floor((line.u.length-1)/2);
+      drills.set(line.p[drillAt],{...line,drillAt});
+      if (drills.size===6) break;
+    }
+    data.lines[group]=[...drills.values()];
+    data.lines[group].forEach((line,i)=>{
+      if (i===2 || i===3) return;
+      const streak=i<2?1:2;
+      progress[reviewKey(group,line,line.drillAt)]={attempts:streak,streak,due:0};
+    });
+    const draws=[];
+    const random=Math.random;
+    try {
+      for (let i=0;i<18;i++) {
+        let next=(i%9+.5)/9;
+        Math.random=()=>{
+          const value=next;
+          next=.5;
+          return value;
+        };
+        newExercise();
+        draws.push(data.lines[group].indexOf(exercise.line));
+      }
+    } finally { Math.random=random; }
+    return draws;
+  });
+  assert.equal(picks.filter(i=>i<2).length,10);
+  assert.equal(picks.filter(i=>i>=2 && i<4).length,6);
+  assert.equal(picks.filter(i=>i>=4).length,2);
+  assert.equal(new Set(picks.slice(0,2)).size,2);
+  assert.ok(picks.every((item,i)=>i===0 || item!==picks[i-1]));
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log("Offline engine, exam, map, PGN, L-arrows, and persistence checked");
+  console.log("Offline engine, exam, map, PGN, L-arrows, persistence, and mastery rotation checked");
 })().catch(err=>{console.error(err);process.exit(1);});

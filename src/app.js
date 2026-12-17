@@ -266,7 +266,20 @@ function weighted(items, weight) {
 }
 
 const trainingCycleKey=(group,mode)=>"vamachess-training-cycle/"+group+"/"+mode;
-const trainingLineKey=line=>line.u.join(" ");
+const trainingLineKey=line=>(line.drillAt===undefined?"":line.drillAt+"/")+line.u.join(" ");
+const trainingMasteryWeights={inProgress:5,new:3,mastered:1};
+
+function trainingLineMastery(group,line) {
+  let hasNew=false;
+  for (let at=line.drillAt ?? data.starts[group]; at<line.u.length; at++) {
+    if ((at%2===0)!==papers[group].side) continue;
+    const position=progress[reviewKey(group,line,at)];
+    if (position?.streak>=2) continue;
+    if (position?.attempts) return "inProgress";
+    hasNew=true;
+  }
+  return hasNew?"new":"mastered";
+}
 
 function newExercise() {
   const group = $("module").value;
@@ -310,14 +323,20 @@ function newExercise() {
   const covered=new Set(Array.isArray(completed)?completed:[]);
   const pool=mode==="wide"?lines:lines.filter(line=>line.source==="course");
   if (pool.includes(exercise?.line)) covered.add(trainingLineKey(exercise.line));
-  let eligible=pool.filter(line=>!covered.has(trainingLineKey(line)));
-  if (!eligible.length) {
-    covered.clear();
-    eligible=pool;
-  }
   const previous=exercise?.line?trainingLineKey(exercise.line):null;
-  const different=eligible.filter(line=>trainingLineKey(line)!==previous);
-  if (different.length) eligible=different;
+  const different=pool.filter(line=>trainingLineKey(line)!==previous);
+  const byMastery={inProgress:[],new:[],mastered:[]};
+  for (const line of different.length?different:pool) {
+    byMastery[trainingLineMastery(group,line)].push(line);
+  }
+  const mastery=weighted(Object.keys(byMastery).filter(state=>byMastery[state].length),
+    state=>trainingMasteryWeights[state]);
+  const rotation=byMastery[mastery];
+  let eligible=rotation.filter(line=>!covered.has(trainingLineKey(line)));
+  if (!eligible.length) {
+    for (const line of rotation) covered.delete(trainingLineKey(line));
+    eligible=rotation;
+  }
   if (mode==="wide") {
     const rare=eligible.filter(line=>line.source==="engine");
     if (rare.length && Math.random()<.57) eligible=rare;
