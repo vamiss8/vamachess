@@ -2,7 +2,7 @@
 
 vamachess is a personal chess training workspace built around **vamiss8**'s completed Chess.com games. It brings opening drills, a searchable theory library, engine practice, and a review queue into one local application. Controls and opening names are in English. Course notes and position explanations are in Russian.
 
-The bundled archive contains **962 standard games** across all time controls, with **957 games screened by Stockfish**. The initial result was 437 wins, 45 draws, and 480 losses. The course contains **155 authored lines**, **560 rare replies analyzed by Stockfish**, **1,250 named variations**, and **36 positions** selected from the archive. Newly synced games extend the Analysis report and can generate additional review positions.
+The bundled archive contains **962 standard games** across all time controls, with **957 games screened by Stockfish**. The initial result was 437 wins, 45 draws, and 480 losses. The opening library starts from **159 authored lines**, **560 rare-reply lines**, and **1,250 named variations**. The app also includes **36 positions** selected from the archive. Newly synced games extend the Analysis report and can generate additional review positions.
 
 ## Quick start
 
@@ -36,9 +36,13 @@ To use the app offline, open **vamachess.html** directly in a modern browser. Th
 
 In **Include rare replies**, the deeper Vienna drills cover every legal reply after two additional setups. The deeper French drills do the same after `...Nfd7` in the Classical, after `2.Nf3 d5`, and after `...Nc6` in the Advance. New drills begin at the resulting position so the common opening moves are already on the board.
 
+The authored repertoire selects moves around a training plan. Full Stockfish 19 checked **2,136 unique opening positions** and ran a deeper pass on the **453 positions** used in authored lines. An accepted answer is within 0.35 pawns of the best move found for the side to move. The build replaces weaker answers with the engine's first choice and turns later positions into separate drills when the board can start there. Named variations from Lichess stay searchable in **Theory**. A variation with a weaker answer is marked **Reference only**.
+
+For the Vienna Game's Zhuravlev Countergambit (`1.e4 e5 2.Nc3 Bb4`), learn `3.Nd5` as the main reply. The course covers five Black replies. `3.d4` also passes the Stockfish 19 check. It appears as an **Alternative** in Theory and is accepted if played during training. Automatic opening rotation drills the main reply.
+
 ### Drills, automatic advancement, and review
 
-- **Main lines** samples the authored repertoire. **Include rare replies** also includes computer-checked branches. Both modes give more common or relevant lines priority within a cycle and show each distinct line once per cycle. The browser remembers which lines have appeared in the current cycle. **Due for review** serves scheduled positions. Board feedback gives move prompts, hints, and an explanation at the end of the line.
+- **Main lines** and **Include rare replies** select from In progress, New, and Mastered lines with relative weights of 5:3:1. A line is Mastered once all its training positions have two consecutive correct answers. Any attempted position still below that mark puts the line In progress. A line with unattempted positions and no unfinished attempts is New. Each group rotates through different lines. **Due for review** serves scheduled positions. Board feedback gives move prompts, hints, and an explanation at the end of the line.
 - Use **Next line** to skip or start another exercise. In game-position drills the button reads **Next position**. On a phone, both controls sit directly below the board.
 - **Auto-next** advances after three seconds on completed opening lines and seven seconds on game positions. You can turn it off to read the explanation or play from the final position. It pauses outside Training and while the page is hidden. The setting is remembered in the current browser.
 - A clean result increases the interval before the next review. Hints, reveals, and mistakes make the position available for further review. A freshly synced game puzzle appears in the review queue before your first attempt.
@@ -118,7 +122,7 @@ From the repository, open **Start vamachess.cmd** or run `python trainer_server.
 
 For a build with personal sound clips, put `white-move.mp3`, `black-move.mp3`, `error.mp3`, `exercise-complete.mp3`, and `check-with-capture.mp3` in `assets/sounds/` before running the build. The build embeds the available MP3 files in the HTML for offline playback. Git ignores the local MP3 inputs.
 
-The build validates the move sequences with python-chess, keeps the archived position IDs stable, and embeds the course and browser engine in one page. If you expand the repertoire, keep the line and title files aligned and preserve the existing order in `position-ids.json` so old progress maps to the same positions. Generated builds, raw archives, local PGNs, and player save files are ignored by Git.
+The build validates the move sequences with python-chess, applies the checked-in Stockfish review, keeps the archived position IDs stable, and embeds the course and browser engine in one page. Run `python scripts/audit_course.py` with native Stockfish 19 after editing course moves. It uses 240,000 nodes per opening search and 1 million for close comparisons. Authored positions use 1 million nodes per search and 3 million for close comparisons. Keep the line and title files aligned and preserve the existing order in `position-ids.json` so old progress maps to the same positions. Generated builds, raw archives, local PGNs, and player save files are ignored by Git.
 
 ### Browser checks
 
@@ -127,6 +131,7 @@ Build first and make sure Google Chrome is installed. The sync check uses an iso
 ```powershell
 node tests/navigation.cjs
 node tests/training.cjs
+node tests/course-audit.cjs
 node tests/play-continuation.cjs
 node tests/move-review.cjs
 node tests/backup.cjs
