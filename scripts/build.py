@@ -7,7 +7,7 @@ import html as markup
 import zipfile
 from pathlib import Path
 
-from course import ARCHIVE, COURSE, ROOT, bucket, color_for, prefix
+from course import ARCHIVE, COURSE, ROOT, audited_reply, bucket, checked_lines, color_for, prefix
 import chess
 
 SOURCE = ROOT / "src"
@@ -48,7 +48,9 @@ def valid_url(url):
 def parse_lines():
     lines = []
     for row in (COURSE / "repertoire.txt").read_text(encoding="utf-8").splitlines():
-        group, title, moves, note = row.split("|")
+        group, title, moves, note, *flags = row.split("|")
+        if flags not in ([], ["alternative"]):
+            raise ValueError(f"Unknown repertoire flag for {title}")
         board = chess.Board()
         san, uci = [], []
         for token in moves.split():
@@ -56,11 +58,15 @@ def parse_lines():
             san.append(board.san(move))
             uci.append(move.uci())
             board.push(move)
-        lines.append(dict(group=group, title=title, san=san, uci=uci, note=note, source="course"))
+        line = dict(group=group, title=title, san=san, uci=uci, note=note, source="course")
+        if flags:
+            line["alternative"] = True
+        lines.append(line)
     return lines
 
 
-def build():
+def build(verified=True):
+    audit = json.loads((COURSE / "reply-audit.json").read_text(encoding="utf-8")) if verified else None
     raw = json.loads((ARCHIVE / "games.json").read_text(encoding="utf-8"))
     games = raw["games"]
     puzzles = json.loads((ARCHIVE / "puzzles.json").read_text(encoding="utf-8"))
@@ -144,44 +150,55 @@ def build():
         if extra:
             extra_families.add(family)
 
-    optional_at = co.defaultdict(set)
-    for line in core:
-        for i in range(len(line["uci"])):
-            optional_at[(line["group"], tuple(line["uci"][:i]))].add(line["uci"][i])
     start = dict(vienna=3, scandi=2, french=2, white=1, dutch=2, black=0, gambits=2, defenses=1)
     routes = co.defaultdict(list)
-    for line in [*core, *rare_replies]:
+    route_keys = set()
+    all_lines = [*core, *rare_replies]
+    if verified:
+        all_lines = [checked for line in all_lines for checked in checked_lines(line, start[line["group"]], audit)]
+        all_lines.sort(key=lambda line: line["source"]!="course")
+    for line in all_lines:
         group = line["group"]
         color = color_for(group)
+        start_at = line.get("drillAt", start[group])
+        route_key = group, tuple(line["uci"]), start_at
+        if route_key in route_keys:
+            continue
+        route_keys.add(route_key)
         board = chess.Board()
         frames = []
         is_course = line["source"] == "course"
         for i, uci in enumerate(line["uci"]):
-            pos = register(board, board.turn == color and i >= start[group])
+            own_move = board.turn == color and i >= start_at
+            pos = register(board, own_move)
             frames.append(pos)
-            if board.turn == color and i >= start[group]:
+            if own_move:
                 moves = nodes[group].setdefault(pos, {})
-                if is_course or not moves:
-                    uci_from_course = optional_at[(group, tuple(line["uci"][:i]))]
-                    if not is_course and uci_from_course and uci not in uci_from_course:
-                        pass
-                    else:
-                        moves.setdefault(uci, [line["san"][i], is_course])
+                if is_course or uci not in moves:
+                    moves[uci] = [line["san"][i], is_course]
+                if verified:
+                    best = audited_reply(audit, board, uci)["best"]
+                    if best not in moves:
+                        san = board.san(chess.Move.from_uci(best))
+                        board.push_uci(best)
+                        moves[best] = [san, False, register(board)]
+                        board.pop()
             board.push_uci(uci)
         frames.append(register(board))
         actual = line_counter[(color, tuple(line["uci"]))]
-        start_at = start[group]
         counts = [min(150, line_counter[(color, tuple(line["uci"][:i+1]))])
-                  for i in range(start_at, len(line["uci"])) if i % 2 != (0 if color else 1)]
+                  for i in range(start[group], len(line["uci"])) if i % 2 != (0 if color else 1)]
         weight = 1 + (min(counts, default=0) ** .65) * 2
         key_plies = {"vienna": 6, "french": 5, "white": 2, "black": 1, "dutch": 3, "scandi": 4, "gambits":4, "defenses":3}
         early = min(len(line["uci"]), key_plies[group])
         weight += line_counter[(color, tuple(line["uci"][:early]))] ** .5
         route = {"title": line["title"], "s": line["san"], "u": line["uci"], "p": frames,
                  "note": line["note"], "source": line["source"], "actual": actual, "weight": round(weight, 2)}
+        if line.get("alternative"):
+            route["alternative"] = True
         if "drillAt" in line:
             ply = line["drillAt"]
-            assert start_at <= ply < len(line["uci"]) and (ply % 2 == 0) == color
+            assert start[group] <= ply < len(line["uci"]) and (ply % 2 == 0) == color
             route["drillAt"] = ply
         routes[group].append(route)
 
@@ -209,10 +226,15 @@ def build():
         frames = [root]
         ucis = []
         study_moves = list(moves)
+        reference_only = False
         for i, move in enumerate(study_moves):
+            uci = board.parse_san(move).uci()
             if board.turn == color_for(group) and i >= start[group]:
                 register(board, True)
-            ucis.append(board.push_san(move).uci())
+                if verified and uci not in audited_reply(audit, board, uci)["accepted"]:
+                    reference_only = True
+            ucis.append(uci)
+            board.push_uci(uci)
             frames.append(register(board))
         actual = line_counter[(color_for(group), tuple(ucis))]
         has_practice = any(i >= start[group] and (i % 2 == 0) == color_for(group) for i in range(len(ucis)))
@@ -220,15 +242,15 @@ def build():
         if not has_practice and board.turn == color_for(group) and len(ucis) >= start[group]:
             choices = nodes[group].get(frames[-1], {})
             if choices:
-                uci, (san, _) = max(choices.items(), key=lambda entry: entry[1][1])
+                uci, reply = max(choices.items(), key=lambda entry: entry[1][1])
                 register(board, True)
                 board.push_uci(uci)
                 frames.append(register(board))
-                study_moves.append(san)
+                study_moves.append(reply[0])
                 ucis.append(uci)
                 extension = True
         theory.append({"group": group, "title": name, "eco": eco, "s": study_moves, "u": ucis, "p": frames,
-                       "actual": actual, "extended": extension})
+                       "actual": actual, "extended": extension, "referenceOnly": reference_only})
 
     targets = [
         ("White · 1.e4", True, "e4"), ("Vienna Game", True, "e4 e5 Nc3"),

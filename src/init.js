@@ -5,7 +5,7 @@ initTrainingNavigation();
 changeTab("train",true);
 const initialCycle=loadState(trainingCycleKey("vienna","main"),[]);
 const lastViennaLine=Array.isArray(initialCycle)?initialCycle.at(-1):null;
-const initialLine=data.lines.vienna.find(line=>line.source==="course" && trainingLineKey(line)===lastViennaLine);
+const initialLine=data.lines.vienna.find(line=>line.source==="course" && !line.alternative && trainingLineKey(line)===lastViennaLine);
 startLine("vienna",initialLine || data.lines.vienna[0]);
 void initBackup();
 void initCompanion();

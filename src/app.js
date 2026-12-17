@@ -306,10 +306,11 @@ function newExercise() {
   const lines=data.lines[group];
   if (mode==="review") {
     const candidates = new Map();
-    for (const line of [...lines,...data.theory.filter(l=>l.group===group)]) line.p.forEach((p,i) => {
+    const replays=data.theory.filter(line=>line.group===group && !line.referenceOnly);
+    for (const line of [...lines,...replays]) line.p.forEach((p,i) => {
       const key=reviewKey(group,line,i);
       const item=progress[key];
-      if (i>=data.starts[group] && i<line.u.length && (i%2===0)===papers[group].side && item?.due<=now) {
+      if (i>=(line.drillAt ?? data.starts[group]) && i<line.u.length && (i%2===0)===papers[group].side && item?.due<=now) {
         const old=candidates.get(key);
         if (!old || line.source==="course" && old.line.source!=="course") candidates.set(key,{line,i,item});
       }
@@ -321,7 +322,7 @@ function newExercise() {
   const cycleKey=trainingCycleKey(group,mode);
   const completed=loadState(cycleKey,[]);
   const covered=new Set(Array.isArray(completed)?completed:[]);
-  const pool=mode==="wide"?lines:lines.filter(line=>line.source==="course");
+  const pool=lines.filter(line=>!line.alternative && (mode==="wide" || line.source==="course"));
   if (pool.includes(exercise?.line)) covered.add(trainingLineKey(exercise.line));
   const previous=exercise?.line?trainingLineKey(exercise.line):null;
   const different=pool.filter(line=>trainingLineKey(line)!==previous);
@@ -450,9 +451,15 @@ function attempt(move, revealed) {
   }
   if (move!==exercise.line.u[exercise.at]) {
     const candidates=data.lines[exercise.group].map(line => ({
-      line, at:line.p.findIndex((p,i)=>p===id && line.u[i]===move)
+      line, at:line.p.findIndex((p,i)=>i>=(line.drillAt ?? data.starts[exercise.group]) && p===id && line.u[i]===move)
     })).filter(r=>r.at>=0).sort((a,b)=>b.line.weight-a.line.weight);
     if (candidates.length) Object.assign(exercise,candidates[0]);
+    else {
+      const {line,group,at}=exercise;
+      const to=data.choices[group][id][move][2];
+      exercise.line={...line,title:`Accepted · ${actual}`,note:"Stockfish 19 рекомендует этот ход из текущей позиции.",
+        s:[...line.s.slice(0,at),actual],u:[...line.u.slice(0,at),move],p:[...line.p.slice(0,at+1),to]};
+    }
   }
   exercise.at++;
   moveSound(actual,exercise.white?"w":"b");
@@ -499,12 +506,14 @@ function updateTheory() {
   $("theory-title").textContent=line?.title || "No matches";
   const occurrences=line ? line.actual+imported.games.filter(game=>game.white===papers[$("theory-module").value].side &&
     line.s.every((san,i)=>san===game.s[i])).length:0;
-  $("theory-note").textContent=line ? [line.note||"Именованная линия из базы Lichess.", line.extended?"Последний ход взят из учебного репертуара.":"", occurrences ? `This move order: ${occurrences} games.` : ""].filter(Boolean).join("\n") :
+  $("theory-note").textContent=line ? [line.note||"Именованная линия из базы Lichess.", line.extended?"Последний ход взят из учебного репертуара.":"",
+    line.referenceOnly?"В этой линии есть ходы, которые уступили альтернативам при проверке Stockfish 19.":"",
+    occurrences ? `This move order: ${occurrences} games.` : ""].filter(Boolean).join("\n") :
     "Попробуй другой запрос или выбери другой набор линий.";
   $("first").disabled=$("back").disabled=!line || step===0;
   $("forward").disabled=!line || step>=line.s.length;
-  $("practice-line").disabled=!line || !line.u.some((_,i)=>i>=data.starts[group] && (i%2===0)===papers[group].side);
-  $("practice-line").textContent=line?.eco?"Replay line":"Train";
+  $("practice-line").disabled=!line || line.referenceOnly || !line.u.some((_,i)=>i>=data.starts[group] && (i%2===0)===papers[group].side);
+  $("practice-line").textContent=line?.referenceOnly?"Reference only":line?.eco?"Replay line":"Train";
   setHeader(group);
 }
 
@@ -566,7 +575,8 @@ $("back").addEventListener("click",()=>{theory.step--;updateTheory();});
 $("forward").addEventListener("click",()=>{theory.step++;updateTheory();});
 $("practice-line").addEventListener("click",()=>{
   const group=$("theory-module").value;
-  const line=theory.line;
+  const line=theory?.line;
+  if (!line || line.referenceOnly) return;
   $("module").value=group;
   $("mode").value=line.source==="engine"?"wide":"main";
   $("card-filter").hidden=true;

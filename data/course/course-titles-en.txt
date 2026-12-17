@@ -24,7 +24,11 @@ Max Lange Defense · Bc4 Setup
 2…Bc5 · Early …d6
 2…d6 · Taking the Center
 2…d6 · Holding e5
-2…Bb4 · Playing against the Pin
+Zhuravlev Countergambit · Main line · 3.Nd5 Bc5
+Zhuravlev Countergambit · Main line · 3.Nd5 Ba5
+Zhuravlev Countergambit · Main line · 3.Nd5 Be7
+Zhuravlev Countergambit · Main line · 3.Nd5 Nc6
+Zhuravlev Countergambit · Main line · 3.Nd5 Nf6
 2…c6 · Taking the Center with d4
 2…c5 · Central Control
 2…Qh4 · Defending e4 with Tempo
@@ -118,7 +122,7 @@ Grob Opening · 1.g4
 Mieses Opening · 1.d3
 Vienna Gambit Accepted · Early 5…d5
 Vienna Gambit Declined · 5…Bg4
-2…Bb4 · Exchange on c3
+Zhuravlev Countergambit · Alternative · 3.d4
 2…g6 · Early Fianchetto
 Winawer Variation · Exchange Variation
 Winawer Variation · 4.a3

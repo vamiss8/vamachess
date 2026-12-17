@@ -10,6 +10,9 @@ function graphFor(group) {
       if (!graph.has(position)) graph.set(position,{id:route.p[i],route,at:i,replies:new Map()});
       const item=graph.get(position);
       item.replies.set(route.u[i],route.s[i]);
+      if (i>=(route.drillAt ?? data.starts[group]) && (i%2===0)===papers[group].side) {
+        for (const [uci,[san]] of Object.entries(data.choices[group]?.[route.p[i]] || {})) item.replies.set(uci,san);
+      }
     }
   }
   studyGraphs[group]=graph;
