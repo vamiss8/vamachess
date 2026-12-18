@@ -66,6 +66,7 @@ const square=(page,name)=>page.locator(`[data-square=${name}]`);
   await square(page,"g8").click();
   await square(page,"f6").click();
   await page.getByText("Try again",{exact:true}).waitFor();
+  assert.match(await page.locator("#practice-feedback").textContent(),/Blunder · Nf6.*Позиция возвращена/);
   const mistake=page.locator('#board [data-square="g8"] .move-marker[data-grade=blunder]');
   await mistake.waitFor();
   assert.equal(await mistake.textContent(),"??");
@@ -88,6 +89,25 @@ const square=(page,name)=>page.locator(`[data-square=${name}]`);
   const replay=await page.evaluate(()=>livePractice.game.history({verbose:true})[5].to);
   await square(page,replay).locator(".move-marker").waitFor();
   assert.equal(await page.getByText("How ratings work",{exact:true}).count(),0);
+  const accepted=await page.evaluate(async()=>{
+    const originalReview=reviewPracticeMove;
+    const originalReply=replyPlay;
+    const kept=[];
+    try {
+      replyPlay=async()=>{};
+      for (const key of ["good","inaccuracy","mistake","miss"]) {
+        enterPlay(gameFrom(["e4","e5"]),{title:"Coach test"},"vienna",true,true);
+        reviewPracticeMove=async move=>({key,move,loss:175,best:{move:"g1f3",pv:["g1f3"]},played:{pv:["d2d3"]}});
+        await coachMove(livePractice,"d2d3");
+        kept.push(livePractice.game.history().at(-1));
+      }
+    } finally {
+      reviewPracticeMove=originalReview;
+      replyPlay=originalReply;
+    }
+    return kept;
+  });
+  assert.deepEqual(accepted,["d3","d3","d3","d3"]);
   await page.evaluate(()=>enterPlay(gameFrom(["e4"]),{title:"Test position",note:""},"vienna",true,false));
   await square(page,"g1").click();
   await square(page,"f3").click();

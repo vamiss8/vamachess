@@ -277,7 +277,7 @@ function coachExplanation(game,played,best,reply) {
   const consequence=counter.endsWith("#")?" Соперник ставит мат.":
     opponent?.captured?` Соперник забирает ${pieces[opponent.captured]} на ${opponent.to}.`:
       counter.endsWith("+")?" Соперник даёт шах.":"";
-  const first=`После ${played.san} оценка падает с ${cp(best.cp)} до ${cp(reply.cp)}.`;
+  const first=`Blunder · ${played.san}. Оценка падает с ${cp(best.cp)} до ${cp(reply.cp)}.`;
   return first+(counter?` У соперника есть ${counter}.`:"")+consequence+
     " Позиция возвращена. Проверь угрозу и попробуй другой ход.";
 }
@@ -295,7 +295,7 @@ async function coachMove(P,uci,show=false) {
     const {best,played}=review;
     if (P!==livePractice || P.done || P.revision!==revision) return;
     P.wait=false;P.tentative=null;
-    if(!show && best.move!==uci && review.loss>85) {
+    if (!show && review.key==="blunder") {
       P.coachFeedback={best:best.move,pv:best.pv,text:coachExplanation(P.game,candidate,best,played),shown:false};
       P.attemptGrade=review;
       playSound("wrong");
