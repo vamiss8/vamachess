@@ -11,6 +11,7 @@ const analysisMemo=new Map();
 let barRequest=0;
 let barPosition="";
 let barScore=null;
+let historyReviewTimer=0;
 
 function practiceSearch(fen) {
   const cached=analysisMemo.get(fen);
@@ -90,9 +91,9 @@ function reviewForPlay(P,at,move,review=null) {
 }
 
 function practiceMarker(P) {
-  if (!P || !["play","position"].includes(P.kind) || P.tentative) return null;
-  if (P.attemptGrade) return {square:P.attemptGrade.move.from,key:P.attemptGrade.key};
-  const history=P.game.history({verbose:true});
+  if (!P || !["play","position"].includes(P.kind) || (P.tentative && P.view==null)) return null;
+  if (P.attemptGrade && P.view==null) return {square:P.attemptGrade.move.from,key:P.attemptGrade.key};
+  const history=practiceHistory(P);
   const at=(P.view??history.length)-1;
   const move=history[at];
   if (!move) return null;
@@ -133,10 +134,10 @@ function paintPracticeMarker(P) {
 
 function paintHistoryMarkers(P) {
   if (!P || !["play","position"].includes(P.kind)) return;
-  const history=P.game.history();
+  const history=practiceHistory(P);
   const course=P.kind==="play"?P.line.s:null;
   let bookLength=0;
-  while (course && bookLength<history.length && history[bookLength]===course[bookLength]) bookLength++;
+  while (course && bookLength<history.length && history[bookLength].san===course[bookLength]) bookLength++;
   for (const move of $("practice-moves").querySelectorAll("[data-move-index]")) {
     const at=Number(move.dataset.moveIndex);
     const key=P.grades?.get(at)?.review?.key || (at<bookLength?"book":null);
@@ -155,8 +156,8 @@ function refreshPracticeGrades(P) {
   paintPracticeMarker(P);
   paintHistoryMarkers(P);
   const panel=$("move-quality");
-  const at=P?(P.view??P.game.history().length)-1:-1;
-  const result=P&&(P.done||P.kind==="position")?P.grades?.get(at)?.review:null;
+  const at=(P.view ?? practiceHistory(P).length)-1;
+  const result=P.done||P.view!=null?P.grades?.get(at)?.review:null;
   panel.hidden=!result;
   if (!result) return;
   const by=position=>scoreLabel(position.cp,position.mate);
@@ -175,14 +176,31 @@ function scoreLabel(cp,mate) {
   return (cp===0?"":cp<0?"−":"+")+(Math.abs(cp)/100).toFixed(1);
 }
 
-function updateEvalBar(whiteAtBottom) {
+function updateEvalBar(whiteAtBottom,fen) {
   const P=livePractice;
   const visible=tab==="practice" && (P?.kind==="position" || P?.kind==="play" || !P&&practiceMode==="play");
   $("eval-strip").hidden=!visible;
   $("board-stage").classList.toggle("with-eval",visible);
+  clearTimeout(historyReviewTimer);
   if (!visible) {barPosition="";barRequest++;return;}
   $("eval-white").parentNode.classList.toggle("black-bottom",!whiteAtBottom);
-  const fen=P ? P.view!=null?viewFen(P.game,P.view):P.game.fen() : previewPracticeFen();
+  if (P?.view!=null) {
+    // Let rapid history navigation settle before queueing two Stockfish searches.
+    historyReviewTimer=setTimeout(()=>{
+      if (P.view>0) reviewForPlay(P,P.view-1,practiceHistory(P)[P.view-1]);
+      evaluateBarPosition(P,fen);
+    },140);
+    if (fen!==barPosition) {
+      barRequest++;
+      barPosition="";
+      $("eval-score").textContent="…";
+    }
+    return;
+  }
+  evaluateBarPosition(P,fen);
+}
+
+function evaluateBarPosition(P,fen) {
   if (fen===barPosition) {
     if (barScore) paintEval(barScore);
     return;
@@ -191,7 +209,7 @@ function updateEvalBar(whiteAtBottom) {
   barScore=null;
   const request=++barRequest;
   $("eval-score").textContent="…";
-  const board=P && (P.view==null||P.view===P.game.history().length)?P.game:new Chess(fen);
+  const board=P && fen===P.game.fen()?P.game:new Chess(fen);
   const white=board.turn()==="w";
   if (board.isGameOver()) {
     const cp=board.isCheckmate()?(white?-1500:1500):0;

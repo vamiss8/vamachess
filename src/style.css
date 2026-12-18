@@ -221,6 +221,14 @@ textarea { width:100%; min-height:92px;resize:vertical;color:var(--text);backgro
 .pgn-items details { border-top:1px solid var(--edge);padding:.5rem 0; }
 .pgn-items details > div { margin:.4rem 0; }
 #practice-actions:not(:has(> button:not([hidden]))),#practice-moves:empty,#practice-results:empty { display:none; }
+#history-controls { display:flex; gap:.35rem; margin-top:.4rem; }
+#history-controls button { flex:1; min-height:42px; padding:.3rem .2rem; font-size:.9rem; }
+#history-controls button[aria-label] { font-size:1.35rem; line-height:1; }
+#history-controls #play-undo, #history-controls #play-resume { flex:2.6; white-space:nowrap; padding-inline:.45rem; }
+#practice-moves { margin-top:0; max-height:15rem; overflow-y:auto; padding:.2rem; }
+#practice-moves button { border-color:transparent; background:transparent; }
+#practice-moves button:hover { background:#252525; color:#fff; }
+#practice-moves button[aria-current] { background:#e5edf3; color:#101215; }
 @media(max-width:700px) {
   .top { min-height:auto; } .split { grid-template-columns:1fr; }
   nav { flex-wrap:wrap;gap:.1rem; }

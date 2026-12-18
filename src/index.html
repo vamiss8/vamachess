@@ -52,6 +52,14 @@
         </div>
         <div id="mobile-training-navigation"></div>
         <div class="board-bar lower"><span id="player-label"></span><span id="turn-label" class="turn"></span></div>
+        <div id="history-controls" role="group" aria-label="Move history" hidden>
+          <button type="button" id="history-first" aria-label="First position" title="First position">|‹</button>
+          <button type="button" id="history-back" aria-label="Previous move" title="Previous move (←)">‹</button>
+          <button type="button" id="history-forward" aria-label="Next move" title="Next move (→)">›</button>
+          <button type="button" id="history-last" aria-label="Latest position" title="Latest position">›|</button>
+          <button type="button" id="play-undo" hidden>Undo move</button>
+          <button type="button" id="play-resume" class="primary" hidden>Continue here</button>
+        </div>
       </section>
       <div class="side">
         <section class="card" id="training-controls">
@@ -119,7 +127,6 @@
           <div id="practice-quiz" class="flow" hidden></div>
           <div class="actions" id="practice-actions">
             <button type="button" id="practice-next" hidden>Next position</button>
-            <button type="button" id="play-undo" hidden>Undo move</button>
             <button type="button" id="play-to-end" hidden>Play to game end</button>
             <button type="button" id="play-stop" hidden>Finish and review</button>
           </div>

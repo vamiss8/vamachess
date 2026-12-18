@@ -108,7 +108,7 @@ function renderBoard() {
   const pieces = boardMap(fen);
   const actualWhite = live ? live.white : tab==="theory" ? papers[$("theory-module").value].side : (exercise?.white ?? true);
   const drawWhite = flipped ? !actualWhite : actualWhite;
-  updateEvalBar(drawWhite);
+  updateEvalBar(drawWhite,fen);
   const active = live ? live.active : tab==="train" && exercise && !exercise.done && !exercise.wait && exercise.white === (fen.split(" ")[1]==="w");
   const canPremove=live ? live.premove : tab==="train" && Boolean(exercise?.wait&&!exercise.done);
   const legal = active ? live?.legal || data.legal[id] || {} : {};
@@ -118,7 +118,7 @@ function renderBoard() {
   const ranks = drawWhite ? [8,7,6,5,4,3,2,1] : [1,2,3,4,5,6,7,8];
   const files = drawWhite ? "abcdefgh" : "hgfedcba";
   const previous = live ? live.last : tab==="theory" ? theory?.line.u[theory.step-1] : (exercise?.last || exercise?.line.u[exercise.at-1]);
-  const activeSquare = document.activeElement?.dataset.square;
+  const activeSquare = document.activeElement?.matches(":focus-visible") ? document.activeElement.dataset.square : null;
   const squares = [];
   ranks.forEach((rank,r) => [...files].forEach((file,c) => {
     const coord = file+rank;
@@ -468,8 +468,13 @@ function attempt(move, revealed) {
     const candidates=data.lines[exercise.group].map(line => ({
       line, at:line.p.findIndex((p,i)=>i>=(line.drillAt ?? data.starts[exercise.group]) && p===id && line.u[i]===move)
     })).filter(r=>r.at>=0).sort((a,b)=>b.line.weight-a.line.weight);
-    if (candidates.length) Object.assign(exercise,candidates[0]);
-    else {
+    if (candidates.length) {
+      const {line,at}=candidates[0];
+      // A transposition can reach the same board through a different move order.
+      const join=field=>[...exercise.line[field].slice(0,exercise.at),...line[field].slice(at)];
+      const samePrefix=exercise.at===at && line.u.slice(0,at).every((uci,i)=>uci===exercise.line.u[i]);
+      exercise.line=samePrefix?line:{...line,s:join("s"),u:join("u"),p:join("p")};
+    } else {
       const {line,group,at}=exercise;
       const to=data.choices[group][id][move][2];
       exercise.line={...line,title:`Accepted · ${actual}`,note:"Stockfish 19 рекомендует этот ход из текущей позиции.",

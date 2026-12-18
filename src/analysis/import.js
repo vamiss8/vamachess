@@ -217,10 +217,10 @@ function openArchivePosition(game,entry) {
 
 function renderImportedPosition(P) {
   $("play-setup").hidden=true;
-  practiceFeedback(P.headline,P.entry.best?`Ход движка ${P.entry.best}. ${P.entry.line.join(" ")}.`:"Выбери ход в записи, чтобы посмотреть соседние позиции.");
-  moveText($("practice-moves"),P.game.history(),P.view,step=>{P.view=step;renderPractice();});
-  if (P.view>0) reviewForPlay(P,P.view-1,P.game.history({verbose:true})[P.view-1]);
-  refreshPracticeGrades(P);
+  if (P.view===P.entry.ply) {
+    practiceFeedback(P.headline,P.entry.best?`Ход движка ${P.entry.best}. ${P.entry.line.join(" ")}.`:"Выбери ход в записи, чтобы посмотреть соседние позиции.");
+  } else practiceFeedback("Move history");
+  renderPracticeHistory(P);
   const back=node("button","Back to imported games");
   back.addEventListener("click",()=>changeTab("report"));
   const reset=node("button","New practice");

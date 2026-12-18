@@ -69,6 +69,16 @@ async function clickMove(page,uci) {
     await clickMove(page,alternate.move);
     assert.deepEqual(await page.evaluate(()=>({san:exercise.line.s.at(-1),to:statePosition(),done:exercise.done})),
       {san:alternate.san,to:alternate.to,done:true});
+    const played=await page.evaluate(()=>exercise.line.s);
+    await page.locator("#continue-line").click();
+    assert.deepEqual(await page.evaluate(()=>livePractice.game.history().slice(0,exercise.line.s.length)),played);
+    await page.getByRole("button",{name:"Training",exact:true}).click();
+    await page.evaluate(()=>{
+      const line=data.lines.french.find(item=>item.s.slice(0,6).join(" ")==="e4 e6 Nc3 d5 Nf3 Nf6");
+      startLine("french",line,5);
+    });
+    await clickMove(page,"d5d4");
+    assert.deepEqual(await page.evaluate(()=>exercise.line.s.slice(0,6)),["e4","e6","Nc3","d5","Nf3","d4"]);
 
     await page.getByRole("button",{name:"Theory",exact:true}).click();
     await page.locator("#line-query").fill("Zhuravlev");

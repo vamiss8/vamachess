@@ -2,9 +2,14 @@ let livePractice=null;
 let practiceMode="play";
 const opponentStrengthKey="vamachess-opponent-strength";
 
-function viewFen(game,at) {
-  const history=game.history({verbose:true});
-  return at===history.length?game.fen():history[at]?.before || game.fen();
+function practiceHistory(P) {
+  // chess.js replays the full game to build verbose history. Reuse it while browsing.
+  const fen=P.game.fen();
+  if (P.historyFen!==fen) {
+    P.history=P.game.history({verbose:true});
+    P.historyFen=fen;
+  }
+  return P.history;
 }
 
 function practiceBoard() {
@@ -14,13 +19,14 @@ function practiceBoard() {
   const game=P.game;
   const white=P.kind==="exam" ? papers[source.group].side : P.white;
   const preview=P.view!=null;
-  const fen=preview ? viewFen(game,P.view) : P.tentative?.after || game.fen();
+  const history=practiceHistory(P);
+  const fen=preview ? history[P.view]?.before || game.fen() : P.tentative?.after || game.fen();
   const active=!preview && !P.done && !P.wait && !P.promo && (P.kind==="play" || P.step==="move") && game.turn()===(white?"w":"b");
   const legal=active ? Object.fromEntries(game.moves({verbose:true}).map(move=>[uciOf(move),move.san])) : {};
-  const histories=game.history({verbose:true});
-  const last=histories[(preview?P.view:histories.length)-1];
+  const last=preview?history[P.view-1]:P.tentative || history.at(-1);
   const premove=P.kind==="play"&&!preview&&!P.done&&P.wait&&!P.tentative&&game.turn()!==(white?"w":"b");
-  const label=P.wait?"Stockfish is thinking":P.done?"Review":active?"Your move":P.kind==="exam"?"Exam":"";
+  const label=preview?(fen.split(" ")[1]==="w"?"White to move":"Black to move"):
+    P.wait?"Stockfish is thinking":P.done?"Review":active?"Your move":P.kind==="exam"?"Exam":"";
   return {fen,white,active,premove,legal,last:last?uciOf(last):null,label};
 }
 
@@ -50,14 +56,16 @@ function renderPractice() {
   $("practice-type").value=practiceMode;
   $("page-title").textContent=P?.kind==="position" ? "Game position" : practiceMode==="play"?"Play from here":"Mixed exam";
   $("page-detail").textContent=practiceMode==="play"?engineDescription():"";
-  const setup=!P || P.done;
+  const setup=!P || (P.done && P.view==null);
   $("play-setup").hidden=!setup || practiceMode!=="play";
   $("exam-setup").hidden=!setup || practiceMode!=="exam";
   $("practice-next").hidden=!(P?.kind==="exam" && P.step==="next" && !P.done);
-  const playing=P?.kind==="play";
-  $("play-undo").hidden=!(playing && (P.own.length || P.tentative));
+  const playing=P?.kind==="play" && P.view==null;
+  $("history-controls").hidden=!(P?.kind==="play" || P?.kind==="position");
+  $("play-undo").hidden=!playing;
+  $("play-resume").hidden=!(P?.kind==="play" && P.view!=null);
   $("play-to-end").hidden=!(playing && Number.isFinite(P.limit) && !P.game.isGameOver());
-  $("play-stop").hidden=!(playing && !P.done && P.own.length>0);
+  $("play-stop").hidden=!(playing && !P.done);
   $("practice-quiz").hidden=true;
   $("practice-quiz").replaceChildren();
   $("practice-results").replaceChildren();
@@ -70,12 +78,11 @@ function renderPractice() {
   } else if (P.kind==="play") renderPlay(P);
   else if (P.kind==="exam") renderExam(P);
   else renderImportedPosition(P);
-  if (P?.promo) renderPromotions(P);
+  if (P?.promo && P.view==null) renderPromotions(P);
   renderBoard();
 }
 
-function startPlay() {
-  const line=playLine();
+function startPlay(line=playLine()) {
   if (!line) return;
   const game=gameFrom(line.s);
   const group=$("play-module").value;
@@ -103,17 +110,54 @@ function resetPlayTurn(P) {
   cancelPremove();
 }
 
-function undoPlayMove(P) {
-  if (P?.kind!=="play") return;
-  const beforeUndo=P.game.history().length;
-  const at=P.tentative ? beforeUndo : P.own.pop()?.at;
-  if (at==null) return;
+function previousPlayerMove(P) {
+  const history=practiceHistory(P);
+  if (P.tentative || P.promo) return history.length;
+  return history.findLastIndex(move=>move.color===(P.white?"w":"b"));
+}
+
+function resumePlayAt(P,at) {
+  if (P!==livePractice || P.kind!=="play" || at==null || at<0) return;
+  const before=P.game.history().length;
+  if (at>before) return;
   resetPlayTurn(P);
-  for (let ply=beforeUndo;ply>at;ply--) P.game.undo();
+  for (let ply=before;ply>at;ply--) P.game.undo();
+  P.own=P.own.filter(step=>step.at<at);
+  P.attempted=P.own.at(-1)?.attempted ?? 0;
   for (const ply of P.grades.keys()) {
     if (ply>=at) P.grades.delete(ply);
   }
+  if (P.game.turn()===(P.white?"w":"b")) renderPractice();
+  else void replyPlay(P);
+}
+
+function viewPracticeMove(P,at) {
+  const length=practiceHistory(P).length;
+  if (at<0 || at>length) return;
+  selected=hinted="";
+  cancelPremove();
+  P.view=P.kind==="play" && at===length?null:at;
   renderPractice();
+}
+
+function renderPracticeHistory(P) {
+  const history=practiceHistory(P);
+  const current=P.view ?? history.length;
+  $("history-first").disabled=$("history-back").disabled=current===0;
+  $("history-forward").disabled=$("history-last").disabled=current===history.length;
+  if (P.kind==="play") $("play-undo").disabled=previousPlayerMove(P)<0;
+  const moves=$("practice-moves");
+  moveText(moves,history.map(move=>move.san),current,step=>viewPracticeMove(P,step));
+  if (P.done && P.view==null && current>0) {
+    reviewForPlay(P,current-1,history[current-1]);
+  }
+  refreshPracticeGrades(P);
+  const active=moves.querySelector("[aria-current]");
+  if (active) {
+    const top=active.getBoundingClientRect().top-moves.getBoundingClientRect().top;
+    if (top<0 || top+active.offsetHeight>moves.clientHeight) moves.scrollTop+=top-moves.clientHeight/2;
+  } else moves.scrollTop=0;
+  return history[current-1];
 }
 
 function playToGameEnd(P) {
@@ -127,11 +171,18 @@ function playToGameEnd(P) {
 }
 
 function renderPlay(P) {
+  const last=renderPracticeHistory(P);
+  if (P.view!=null) {
+    const position=last?`${Math.ceil(P.view/2)}${last.color==="w"?".":"…"}${last.san}`:"Starting position";
+    practiceFeedback("Move history · "+position,"Вернись к последнему ходу или нажми Continue here, чтобы заменить продолжение с этой позиции.");
+    return;
+  }
   const ready=P.done && !P.reviewing;
-  const count=Number.isFinite(P.limit)?`${P.own.length} of ${P.limit}`:`${P.own.length} played`;
+  const count=Number.isFinite(P.limit)?`${P.own.length} of ${P.limit}`:`Move ${P.game.moveNumber()}`;
   const title=P.error?"Engine paused":P.reviewing?"Reviewing your moves":P.done?"Practice complete":
     P.tentative?"Checking your move":P.wait?"Stockfish to move":P.coachFeedback?"Try again":`Your move · ${count}`;
-  practiceFeedback(title,P.error || P.coachFeedback?.text || P.message || (P.own.length?P.line.title:P.line.note));
+  const context=last?`Last move · ${last.san}`:"Starting position";
+  practiceFeedback(title,P.error || P.coachFeedback?.text || P.message || context);
   if (P.coachFeedback && !P.done && !P.wait) {
     const tip=node("button",P.coachFeedback.shown?"Hide engine line":"Show engine line","small-button");
     tip.addEventListener("click",()=>{P.coachFeedback.shown=!P.coachFeedback.shown;renderPractice();});
@@ -145,10 +196,6 @@ function renderPlay(P) {
     }
     $("practice-results").append(row);
   }
-  const history=P.game.history();
-  moveText($("practice-moves"),history,P.view ?? history.length,P.done?step=>{P.view=step;renderPractice();}:null);
-  if (P.done && P.view>0) reviewForPlay(P,P.view-1,P.game.history({verbose:true})[P.view-1]);
-  refreshPracticeGrades(P);
   if (ready && P.review) {
     const a=P.review;
     const review=box("Biggest missed opportunity",[
@@ -156,7 +203,7 @@ function renderPlay(P) {
       a.line.length?"Линия движка: "+a.line.join(" "):""
     ]);
     const show=node("button","View position","small-button");
-    show.addEventListener("click",()=>{P.view=a.at;renderPractice();});
+    show.addEventListener("click",()=>viewPracticeMove(P,a.at));
     const retry=node("button","Retry from here","small-button");
     retry.addEventListener("click",()=>enterPlay(gameFrom(P.game.history().slice(0,a.at)),P.line,P.group,P.white,true,P.limit,P.skill));
     const actions=node("div","","actions");
@@ -186,7 +233,7 @@ async function replyPlay(P) {
     if (!answer.move) return finishPlay(P,"Game over.");
     const at=P.game.history().length;
     const response=P.game.move(asMove(answer.move));
-    moveSound(response.san,response.color);
+    if (tab==="practice" && P.view==null) moveSound(response.san,response.color);
     reviewForPlay(P,at,response);
     if (P.game.isGameOver() || P.own.length>=P.limit) return finishPlay(P,
       P.game.isCheckmate()?"Checkmate.":P.game.isDraw()?"Draw.":"Move target reached.");
@@ -196,7 +243,7 @@ async function replyPlay(P) {
   }
   if (P===livePractice && tab==="practice") {
     renderPractice();
-    if (!P.error) runPremove(P);
+    if (!P.error && P.view==null) runPremove(P);
   }
 }
 
@@ -204,9 +251,10 @@ async function finishPlay(P,message) {
   if (P.done) return;
   const revision=P.revision;
   P.done=true;P.wait=false;P.error="";P.message=message;P.reviewing=Boolean(P.own.length);
-  P.tentative=null;P.attemptGrade=null;
+  P.tentative=null;P.attemptGrade=null;P.promo=null;P.coachFeedback=null;
+  selected=hinted="";
   cancelPremove();
-  playSound("done");
+  if (tab==="practice" && P.view==null) playSound("done");
   if (tab==="practice") renderPractice();
   try {
     for (const step of P.own) {
@@ -298,15 +346,15 @@ async function coachMove(P,uci,show=false) {
     if (!show && review.key==="blunder") {
       P.coachFeedback={best:best.move,pv:best.pv,text:coachExplanation(P.game,candidate,best,played),shown:false};
       P.attemptGrade=review;
-      playSound("wrong");
+      if (tab==="practice" && P.view==null) playSound("wrong");
       if(tab==="practice") renderPractice();
       return;
     }
     const at=P.game.history().length;
     const move=P.game.move(asMove(uci));
-    P.own.push({move,at});
+    P.own.push({move,at,attempted:P.attempted});
     reviewForPlay(P,at,move,review);
-    moveSound(move.san,move.color);
+    if (tab==="practice" && P.view==null) moveSound(move.san,move.color);
     if (P.game.isGameOver()) return finishPlay(P,P.game.isCheckmate()?"Checkmate.":"Draw.");
     await replyPlay(P);
   } catch(error) {
@@ -316,7 +364,11 @@ async function coachMove(P,uci,show=false) {
   }
 }
 
-function leavePractice() { selected=hinted=""; }
+function leavePractice() {
+  selected=hinted="";
+  clearTimeout(historyReviewTimer);
+  $("history-controls").hidden=true;
+}
 
 function initializePractice() {
   fillSelect($("play-module"),groups.filter(g=>g!=="errors").map(g=>[g,papers[g].title]));
@@ -330,14 +382,31 @@ function initializePractice() {
   const saved=loadState(opponentStrengthKey,"8");
   if (["8","14","20"].includes(saved)) strength.value=saved;
   strength.addEventListener("change",()=>storeState(opponentStrengthKey,strength.value));
-  $("play-start").addEventListener("click",startPlay);
+  $("play-start").addEventListener("click",()=>startPlay());
   $("continue-line").addEventListener("click",()=>{
     if (!exercise?.done || exercise.line.source!=="course") return;
     practiceMode="play";livePractice=null;
     $("play-module").value=exercise.group;refreshPlayLines(exercise.line);
-    changeTab("practice");startPlay();
+    changeTab("practice");startPlay(exercise.line);
   });
-  $("play-undo").addEventListener("click",()=>undoPlayMove(livePractice));
+  $("play-undo").addEventListener("click",()=>resumePlayAt(livePractice,previousPlayerMove(livePractice)));
+  $("play-resume").addEventListener("click",()=>resumePlayAt(livePractice,livePractice.view));
+  $("history-first").addEventListener("click",()=>viewPracticeMove(livePractice,0));
+  $("history-last").addEventListener("click",()=>viewPracticeMove(livePractice,practiceHistory(livePractice).length));
+  function stepHistory(delta) {
+    const P=livePractice;
+    viewPracticeMove(P,(P.view ?? practiceHistory(P).length)+delta);
+  }
+  $("history-back").addEventListener("click",()=>stepHistory(-1));
+  $("history-forward").addEventListener("click",()=>stepHistory(1));
+  document.addEventListener("keydown",event=>{
+    if (tab!=="practice" || $("history-controls").hidden || event.defaultPrevented ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        event.target.closest("input,select,textarea,[contenteditable]")) return;
+    if (event.key!=="ArrowLeft" && event.key!=="ArrowRight") return;
+    event.preventDefault();
+    stepHistory(event.key==="ArrowLeft"?-1:1);
+  });
   $("play-to-end").addEventListener("click",()=>void playToGameEnd(livePractice));
   $("play-stop").addEventListener("click",()=>{if(livePractice)finishPlay(livePractice,"Practice stopped.");});
   $("exam-start").addEventListener("click",()=>startExam());
