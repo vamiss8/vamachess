@@ -183,7 +183,7 @@ function writeFeedback(title, text, kind="neutral", url="") {
 }
 
 function currentKey() {
-  if (exercise.card) return "g/"+exercise.card.index+"/"+exercise.card.p.length;
+  if (exercise.card) return cardProgressKey(exercise.card);
   return reviewKey(exercise.group,exercise.line,exercise.at);
 }
 
@@ -215,12 +215,26 @@ function savePositionAttempt(id,result) {
   queueBackup();
 }
 
+function selectedGameCards() {
+  const filter=$("error-family").value;
+  return filter ? data.errors[filter] || [] : Object.values(data.errors).flat();
+}
+
+function cardDue(card,now) {
+  const state=progress[cardProgressKey(card)];
+  return state ? state.due<=now : card.family==="imports";
+}
+
 function status() {
-  const subset = Object.entries(progress).filter(([id]) => id.startsWith(exercise?.card?"g/":(exercise?.group+"/")));
-  const ready = subset.filter(([,state]) => state.due<=Date.now()).length;
-  const attempts = sum(subset.map(([,state]) => state.attempts));
-  const wins = sum(subset.map(([,state]) => state.right));
-  $("progress").textContent = attempts ? `Correct ${wins}/${attempts} · ${ready} due` :
+  const group=exercise?.group;
+  const cards=group==="errors"?selectedGameCards():null;
+  const states=cards ? cards.map(card=>progress[cardProgressKey(card)]).filter(Boolean) :
+    Object.entries(progress).filter(([id])=>id.startsWith(group+"/")).map(([,state])=>state);
+  const now=Date.now();
+  const ready=cards?cards.filter(card=>cardDue(card,now)).length:states.filter(state=>state.due<=now).length;
+  const attempts=sum(states.map(state=>state.attempts));
+  const wins=sum(states.map(state=>state.right));
+  $("progress").textContent = attempts || ready ? `Correct ${wins}/${attempts} · ${ready} due` :
     "Progress is saved in this browser.";
 }
 
@@ -287,20 +301,20 @@ function newExercise() {
   const now=Date.now();
   $("card-filter").hidden=group!=="errors";
   if (group==="errors") {
-    const filter=$("error-family").value;
-    const all=filter ? data.errors[filter] : Object.values(data.errors).flat();
-    if (!all?.length) {
+    const all=selectedGameCards();
+    if (!all.length) {
       noReview(group);
       writeFeedback("No positions yet","Открой Analysis, импортируй PGN и добавь позицию на повтор.");
       return;
     }
-    const key = card => "g/"+card.index+"/"+card.p.length;
-    const keep = all.filter(card => card!==exercise?.card);
-    const due = all.filter(card => progress[key(card)] ? progress[key(card)].due<=now : card.family==="imports");
-    const reviewSet = due.length>1 ? due.filter(card=>card!==exercise?.card) : due;
-    if (mode==="review" && !due.length) return noReview(group);
-    const card = weighted((mode==="review"?reviewSet:keep).length ? (mode==="review"?reviewSet:keep) : all,
-      c => 2 + (progress[key(c)]?.due<=now ? 5 : 0) + (!progress[key(c)] ? 4 : 0));
+    const candidates=mode==="review"?all.filter(card=>cardDue(card,now)):all;
+    if (!candidates.length) return noReview(group);
+    const previous=exercise?.card && cardProgressKey(exercise.card);
+    const others=candidates.filter(card=>cardProgressKey(card)!==previous);
+    const card=weighted(others.length?others:candidates, item=>{
+      const state=progress[cardProgressKey(item)];
+      return state ? (state.due<=now?7:2) : 6;
+    });
     return startCard(card);
   }
   const lines=data.lines[group];
@@ -350,6 +364,7 @@ function newExercise() {
 
 function noReview(group) {
   clearTimer(); selected=hinted="";
+  cancelPremove();
   exercise={group,line:{p:[0],s:[],u:[]},at:0,white:papers[group].side,done:true};
   writeFeedback("Nothing due for review","После пропуска или ошибки позиция появится здесь. Для новой ветки выбери Main lines.");
   showTraining();

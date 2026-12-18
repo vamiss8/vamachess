@@ -51,6 +51,20 @@ const {pathToFileURL} = require("node:url");
     assert.equal(await stillDone(), true);
     await page.waitForFunction(() => !exercise.done);
 
+    await page.evaluate(()=>{
+      imported.games.push({id:"local-first",s:["a3"],white:true,date:"2026-12-01",time:"300"});
+      imported.cards.push({id:"local-first",ply:0,best:"e2e4",bestCp:30,playedCp:0,
+        line:["e4"],playedLine:["a3"],text:"First move"});
+      rebuildImportedCards();
+      $("error-family").value="imports";
+      $("mode").value="review";
+      newExercise();
+      attempt("e2e4",false);
+    });
+    await page.clock.runFor(7100);
+    assert.equal(await page.locator("#feedback-title").textContent(),"Nothing due for review");
+    assert.equal(await page.locator("#progress").textContent(),"Correct 1/1 · 0 due");
+    await page.locator("#mode").selectOption("main");
     await page.evaluate(() => attempt(allowed()[0], false));
     await toggle.tap();
     await page.clock.runFor(7200);

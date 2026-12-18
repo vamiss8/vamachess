@@ -9,7 +9,8 @@ function cancelAutoNext() {
 
 function scheduleAutoNext() {
   cancelAutoNext();
-  if (!autoNext || document.hidden || tab !== "train" || !exercise?.done || !exercise.line.u.length) return;
+  if (!autoNext || document.hidden || tab !== "train" || !exercise?.done) return;
+  if (!exercise.card && !exercise.line.u.length) return;
   autoNextTimer = window.setTimeout(newExercise, exercise.card ? 7000 : 3000);
 }
 

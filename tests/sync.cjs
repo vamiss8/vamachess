@@ -139,6 +139,7 @@ async function drag(page,from,to) {
   await synced.locator("#module").selectOption("errors");
   await synced.locator("#error-family").selectOption("imports");
   await synced.locator("#mode").selectOption("review");
+  assert.match(await synced.locator("#progress").textContent(),/1 due/);
   await button(synced,"Show move").click();
   await synced.getByText(/Move review ·/).waitFor();
   await button(synced,"Analysis").click();
