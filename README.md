@@ -46,12 +46,16 @@ For the Vienna Game's Zhuravlev Countergambit (`1.e4 e5 2.Nc3 Bb4`), learn `3.Nd
 - Use **Next line** to skip or start another exercise. In game-position drills the button reads **Next position**. On a phone, both controls sit directly below the board.
 - **Auto-next** advances after three seconds on completed opening lines and seven seconds on game positions. You can turn it off to read the explanation or play from the final position. It pauses outside Training and while the page is hidden. The setting is remembered in the current browser.
 - A clean result increases the interval before the next review. Hints, reveals, and mistakes make the position available for further review. A freshly synced game puzzle appears in the review queue before your first attempt.
-- Move pieces by tapping the origin and destination or by dragging. Queue one premove during the opponent's turn and cancel it with **Esc**. Right-drag between squares to draw an arrow. A two-by-one arrow bends at a right angle. Left-click the board to clear annotations.
+- Move pieces by tapping the origin and destination or by dragging. Queue one premove during the opponent's turn and cancel it with **Esc**. If the opponent moves while you hold a piece, keep dragging and release it on a legal square in the new position. Right-drag between squares to draw an arrow. A two-by-one arrow bends at a right angle. Left-click the board to clear annotations.
 - **Sound** uses the five MP3 clips packaged in the build. Regular moves and captures use the moving side’s clip. Checks, captures with check, and checkmates share the check clip. Use the volume slider, mute setting, and **Test sound** to adjust playback.
 
 ### Practice and exams
 
-**Play from here** starts a continuation from the chosen opening or position. Set a move limit or select **Until game over**, then choose **Coach mode** or **Free play**. **Play to game end** removes the limit from an existing session. **Undo move** returns to the position before your last accepted move and takes back the engine reply. While the coach is assessing a tentative move, Undo cancels that attempt. Coach mode rolls back a serious error so you can try again, inspect an engine continuation, or play the suggested move.
+**Play from here** starts a continuation from the chosen opening or position. Set a move limit or select **Until game over**, then choose **Coach mode** or **Free play**. **Play to game end** removes the limit from an existing session.
+
+- Use the controls below the board, the left and right arrow keys, or the move list to browse the game, including the opening. **Latest position** returns to the current game. **Continue here** replaces subsequent moves and resumes play from the selected position. Stockfish moves first when it is the opponent's turn.
+- **Undo move** takes back your last move and the engine reply, even when your last move came from the opening. During a coach check, Undo cancels the pending attempt.
+- **Coach mode** automatically takes back a **Blunder** and explains the consequence. You can try again, inspect the engine line, or play the suggested move. All other grades stay on the board until you choose to undo. **Free play** leaves every takeback to you.
 
 During engine practice and game review, the eval bar shows the position from White's perspective. Move grades appear on the board and in move history. The grades use vamachess's own rules and Stockfish scores.
 
@@ -133,6 +137,7 @@ node tests/navigation.cjs
 node tests/training.cjs
 node tests/course-audit.cjs
 node tests/play-continuation.cjs
+node tests/premove-drag.cjs
 node tests/move-review.cjs
 node tests/backup.cjs
 node tests/sync.cjs
