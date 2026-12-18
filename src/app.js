@@ -114,7 +114,6 @@ function renderBoard() {
   const legal = active ? live?.legal || data.legal[id] || {} : {};
   const owner=live ? livePractice : exercise;
   inputBoard={active,premove:canPremove,owner,white:actualWhite,pieces,legal};
-  dragStop();
   const targets = new Set(Object.keys(legal).filter(move => move.startsWith(selected) && selected).map(move => move.slice(2,4)));
   const ranks = drawWhite ? [8,7,6,5,4,3,2,1] : [1,2,3,4,5,6,7,8];
   const files = drawWhite ? "abcdefgh" : "hgfedcba";
@@ -160,6 +159,7 @@ function renderBoard() {
     squares.push(square);
   }));
   $("board").replaceChildren(...squares);
+  syncPieceDrag();
   syncBoardArrows(fen,drawWhite);
   paintPracticeMarker(livePractice);
   if (activeSquare) $("board").querySelector(`[data-square="${activeSquare}"]`)?.focus({preventScroll:true});

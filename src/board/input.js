@@ -13,12 +13,23 @@ function dragStop() {
   pieceDrag=null;
 }
 
+function syncPieceDrag() {
+  const drag=pieceDrag;
+  if (!drag) return;
+  if (!drag.premove || drag.owner!==inputBoard.owner || (!inputBoard.active && !inputBoard.premove) ||
+      inputBoard.pieces[drag.from]!==drag.piece) return dragStop();
+  // The board keeps pointer capture, but rendering replaces its square buttons.
+  drag.source=boardElement.querySelector(`[data-square="${drag.from}"]`);
+  if (drag.ghost) drag.source.classList.add("drag-source");
+}
+
 function dragPosition(ghost,x,y) {
   ghost.style.left=x+"px";
   ghost.style.top=y+"px";
 }
 
 function cancelPremove() {
+  dragStop();
   premoveFrom="";
   pendingPremove=null;
 }
@@ -41,9 +52,13 @@ function clickPremove(square) {
 
 function runPremove(owner) {
   const queued=pendingPremove;
-  const hadSelection=Boolean(premoveFrom);
-  cancelPremove();
-  if (!queued && !hadSelection) return;
+  const from=premoveFrom;
+  premoveFrom="";
+  pendingPremove=null;
+  if (pieceDrag?.premove || (!queued && !from)) return;
+  if (from && inputBoard.owner===owner && Object.keys(inputBoard.legal).some(uci=>uci.startsWith(from))) {
+    selected=from;
+  }
   if (!queued||queued.owner!==owner||!inputBoard?.active||
       !Object.keys(inputBoard.legal).some(uci=>uci.startsWith(queued.from+queued.to))) {
     renderBoard();
@@ -55,12 +70,20 @@ function runPremove(owner) {
 }
 
 boardElement.addEventListener("pointerdown",event=>{
-  if (event.button!==0||(!inputBoard?.active&&!inputBoard?.premove)) return;
+  if (pieceDrag || event.button!==0||(!inputBoard?.active&&!inputBoard?.premove)) return;
   const square=event.target.closest("[data-square]");
   const from=square?.dataset.square;
   const piece=inputBoard.pieces[from];
   if (!piece || (piece===piece.toUpperCase())!==inputBoard.white) return;
-  pieceDrag={pointerId:event.pointerId,from,source:square,x:event.clientX,y:event.clientY,ghost:null};
+  const {premove,owner}=inputBoard;
+  pieceDrag={pointerId:event.pointerId,from,piece,premove,owner,source:square,x:event.clientX,y:event.clientY,ghost:null};
+  if (premove) {
+    boardElement.setPointerCapture(event.pointerId);
+    if (pendingPremove) {
+      pendingPremove=null;
+      renderBoard();
+    }
+  }
 });
 
 boardElement.addEventListener("pointermove",event=>{
@@ -76,7 +99,7 @@ boardElement.addEventListener("pointermove",event=>{
     drag.ghost=ghost;
     drag.source.classList.add("drag-source");
     boardElement.classList.add("dragging");
-    boardElement.setPointerCapture(event.pointerId);
+    if (!drag.premove) boardElement.setPointerCapture(event.pointerId);
   }
   event.preventDefault();
   dragPosition(drag.ghost,event.clientX,event.clientY);
@@ -88,9 +111,15 @@ addEventListener("pointerup",event=>{
   const dragged=Boolean(drag.ghost);
   const dest=pointSquare(event);
   dragStop();
-  if (!dragged) return;
+  if (!dragged && !drag.premove) return;
   ignoreBoardClick=true;
   setTimeout(()=>{ignoreBoardClick=false;},0);
+  if (!dragged && dest===drag.from) {
+    if (inputBoard.premove) clickPremove(dest);
+    else if (tab==="practice") clickPractice(dest);
+    else clickSquare(dest);
+    return;
+  }
   if (!dest||dest===drag.from) return;
   if (inputBoard?.premove) {
     pendingPremove={owner:inputBoard.owner,from:drag.from,to:dest};
@@ -99,13 +128,22 @@ addEventListener("pointerup",event=>{
     return;
   }
   if (!inputBoard?.active) return;
+  if (drag.premove && !Object.keys(inputBoard.legal).some(uci=>uci.startsWith(drag.from+dest))) return;
   selected=drag.from;
   if (tab==="practice") clickPractice(dest);
   else clickSquare(dest);
 });
-boardElement.addEventListener("pointercancel",dragStop);
+function cancelPiecePointer(event) {
+  if (pieceDrag?.pointerId===event.pointerId) dragStop();
+}
+boardElement.addEventListener("pointercancel",cancelPiecePointer);
+boardElement.addEventListener("lostpointercapture",event=>{
+  // Touch capture moves from the original square to the board when dragging starts.
+  if (event.target===boardElement) cancelPiecePointer(event);
+});
+addEventListener("blur",dragStop);
 addEventListener("keydown",event=>{
-  if (event.key==="Escape" && (premoveFrom||pendingPremove)) {cancelPremove();renderBoard();}
+  if (event.key==="Escape" && (pieceDrag||premoveFrom||pendingPremove)) {cancelPremove();renderBoard();}
 });
 boardElement.addEventListener("click",event=>{
   if (ignoreBoardClick) {event.preventDefault();event.stopImmediatePropagation();}
