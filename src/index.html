@@ -53,10 +53,18 @@
         <div id="mobile-training-navigation"></div>
         <div class="board-bar lower"><span id="player-label"></span><span id="turn-label" class="turn"></span></div>
         <div id="history-controls" role="group" aria-label="Move history" hidden>
-          <button type="button" id="history-first" aria-label="First position" title="First position">|‹</button>
-          <button type="button" id="history-back" aria-label="Previous move" title="Previous move (←)">‹</button>
-          <button type="button" id="history-forward" aria-label="Next move" title="Next move (→)">›</button>
-          <button type="button" id="history-last" aria-label="Latest position" title="Latest position">›|</button>
+          <button type="button" id="history-first" aria-label="First position" title="First position">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-7 7 7 7"/></svg>
+          </button>
+          <button type="button" id="history-back" aria-label="Previous move" title="Previous move (←)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <button type="button" id="history-forward" aria-label="Next move" title="Next move (→)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button type="button" id="history-last" aria-label="Latest position" title="Latest position">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l7 7-7 7"/></svg>
+          </button>
           <button type="button" id="play-undo" hidden>Undo move</button>
           <button type="button" id="play-resume" class="primary" hidden>Continue here</button>
         </div>
@@ -130,7 +138,7 @@
             <button type="button" id="play-to-end" hidden>Play to game end</button>
             <button type="button" id="play-stop" hidden>Finish and review</button>
           </div>
-          <div id="practice-moves" class="moves"></div>
+          <div id="practice-moves" class="moves" role="group" aria-label="Moves by White and Black"></div>
           <section id="move-quality" class="move-quality" aria-label="Engine comparison" hidden></section>
           <div id="practice-results" class="flow"></div>
         </section>
