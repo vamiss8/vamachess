@@ -23,6 +23,16 @@ const {pathToFileURL} = require("node:url");
       }), "Training layout at " + width);
     }
 
+    for (const selector of ["#next", "#practice-line"]) {
+      if (selector==="#practice-line") await page.click('[data-tab="theory"]');
+      await page.hover(selector);
+      assert.ok(await page.locator(selector).evaluate(button => {
+        const style = getComputedStyle(button);
+        const channels = rgb => rgb.match(/\d+/g).slice(0,3).map(Number);
+        return Math.max(...channels(style.color)) < 60 && Math.min(...channels(style.backgroundColor)) > 190;
+      }), "Dark text on a light hover background for " + selector);
+    }
+
     await page.click('[data-tab="practice"]');
     await page.evaluate(() => {
       const line = data.lines.vienna.reduce((longest,item) => item.s.length>longest.s.length ? item : longest);
