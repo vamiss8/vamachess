@@ -1,4 +1,4 @@
-"""Optional native Stockfish backend for the local launcher."""
+"""Optional native Stockfish backend for the local launcher"""
 
 import os
 import subprocess
