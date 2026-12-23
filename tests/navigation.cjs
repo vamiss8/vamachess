@@ -111,8 +111,60 @@ const {pathToFileURL} = require("node:url");
     const chosen=await page.evaluate(() => trainingLineKey(exercise.line));
     await page.reload();
     assert.equal(await page.evaluate(() => trainingLineKey(exercise.line)),chosen);
+
+    await page.evaluate(() => {
+      // Older saves can include positions absent from the current repertoire.
+      progress["vienna/obsolete"]={attempts:1,right:0,misses:1,streak:0,due:0};
+      status();
+    });
+    const review = page.locator("#training-review");
+    assert.ok(await review.isHidden());
+    await page.evaluate(() => {
+      const start=data.starts.vienna;
+      const at=start + start%2 + 2;
+      const line=data.lines.vienna.find(item=>item.source==="course" &&
+        item.u.length>at && !item.drillAt);
+      startLine("vienna",line,at);
+      savePositionAttempt(currentKey(),"miss");
+      window.retryStart={line,at,key:currentKey()};
+      status();
+    });
+    assert.equal(await review.textContent(),"Review due (1)");
+    await review.click();
+    assert.equal(await page.locator("#mode").inputValue(),"review");
+    assert.ok(await review.isHidden());
+    assert.equal(await page.evaluate(() => currentKey()),await page.evaluate(() => window.retryStart.key));
+
+    const retry=page.getByRole("button",{name:"Retry",exact:true});
+    const start=await page.evaluate(() => {
+      const {line,at}=window.retryStart;
+      startLine("vienna",line,at);
+      return statePosition();
+    });
+    assert.ok(await retry.isHidden());
+    await page.evaluate(async () => {
+      const clock=window.setTimeout;
+      while (!exercise.done) {
+        if (exercise.wait) await new Promise(resolve=>clock(resolve,450));
+        else attempt(allowed()[0],false);
+      }
+    });
+    await retry.click();
+    assert.equal(await page.evaluate(() => statePosition()),start);
+    assert.ok(await retry.isHidden());
+
+    await page.locator("#mode").selectOption("main");
+    await page.locator("#module").selectOption("errors");
+    const card=await page.evaluate(() => {
+      const current=exercise.card;
+      attempt(allowed()[0],false);
+      return cardProgressKey(current);
+    });
+    await retry.click();
+    assert.equal(await page.evaluate(() => cardProgressKey(exercise.card)),card);
+    assert.ok(await retry.isHidden());
     assert.deepEqual(errors, []);
-    console.log("Mobile Next line placement, completion timers, manual skip, cancellation and persisted toggle verified");
+    console.log("Mobile navigation, auto-next, review shortcut and retry verified");
   } finally {
     await browser.close();
   }
