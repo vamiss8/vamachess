@@ -225,17 +225,39 @@ function cardDue(card,now) {
   return state ? state.due<=now : card.family==="imports";
 }
 
+function dueOpeningPositions(group, now) {
+  const candidates = new Map();
+  const replays = data.theory.filter(line => line.group===group && !line.referenceOnly);
+  for (const line of [...data.lines[group], ...replays]) {
+    for (let at=line.drillAt ?? data.starts[group]; at<line.u.length; at++) {
+      if ((at%2===0)!==papers[group].side) continue;
+      const key = reviewKey(group,line,at);
+      const item = progress[key];
+      if (!item || item.due>now) continue;
+      const old = candidates.get(key);
+      if (!old || line.source==="course" && old.line.source!=="course") {
+        candidates.set(key,{line,at,item});
+      }
+    }
+  }
+  return candidates;
+}
+
 function status() {
   const group=exercise?.group;
+  if (!group) return;
   const cards=group==="errors"?selectedGameCards():null;
   const states=cards ? cards.map(card=>progress[cardProgressKey(card)]).filter(Boolean) :
     Object.entries(progress).filter(([id])=>id.startsWith(group+"/")).map(([,state])=>state);
   const now=Date.now();
-  const ready=cards?cards.filter(card=>cardDue(card,now)).length:states.filter(state=>state.due<=now).length;
+  const ready=cards ? cards.filter(card=>cardDue(card,now)).length : dueOpeningPositions(group,now).size;
   const attempts=sum(states.map(state=>state.attempts));
   const wins=sum(states.map(state=>state.right));
   $("progress").textContent = attempts || ready ? `Correct ${wins}/${attempts} · ${ready} due` :
     "Progress is saved in this browser.";
+  const review = $("training-review");
+  review.hidden = !ready || $("mode").value==="review";
+  review.textContent = `Review due (${ready})`;
 }
 
 function showTraining() {
@@ -319,19 +341,10 @@ function newExercise() {
   }
   const lines=data.lines[group];
   if (mode==="review") {
-    const candidates = new Map();
-    const replays=data.theory.filter(line=>line.group===group && !line.referenceOnly);
-    for (const line of [...lines,...replays]) line.p.forEach((p,i) => {
-      const key=reviewKey(group,line,i);
-      const item=progress[key];
-      if (i>=(line.drillAt ?? data.starts[group]) && i<line.u.length && (i%2===0)===papers[group].side && item?.due<=now) {
-        const old=candidates.get(key);
-        if (!old || line.source==="course" && old.line.source!=="course") candidates.set(key,{line,i,item});
-      }
-    });
+    const candidates = dueOpeningPositions(group,now);
     if (!candidates.size) return noReview(group);
     const choice=weighted([...candidates.values()], c => 1+c.item.misses);
-    return startLine(group,choice.line,choice.i);
+    return startLine(group,choice.line,choice.at);
   }
   const cycleKey=trainingCycleKey(group,mode);
   const completed=loadState(cycleKey,[]);
@@ -578,6 +591,11 @@ fillSelect($("error-family"),[["","All positions"],...Object.keys(data.errors).m
 document.querySelectorAll("nav button").forEach(button=>button.addEventListener("click",()=>changeTab(button.dataset.tab)));
 $("module").addEventListener("change",()=>{ flipped=false;setHeader($("module").value);newExercise(); });
 $("mode").addEventListener("change",newExercise);
+$("training-review").addEventListener("click",()=>{
+  $("mode").value="review";
+  $("mode").focus({preventScroll:true});
+  newExercise();
+});
 $("error-family").addEventListener("change",newExercise);
 $("hint").addEventListener("click",hint);
 $("reveal").addEventListener("click",()=>{const move=allowed()[0];if(move){selected=hinted="";attempt(move,true);}});

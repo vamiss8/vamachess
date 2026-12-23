@@ -29,6 +29,13 @@
   background-repeat:no-repeat;
 }
 #mobile-training-navigation:empty { display:none; }
+.training-progress {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.35rem .7rem;
+}
 @media (min-width:701px) and (max-width:950px) {
   .masthead .top { gap:.45rem; }
   .masthead nav { gap:.1rem; }
