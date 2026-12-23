@@ -266,6 +266,7 @@ function showTraining() {
     (exercise ? exercise.line.s.slice(0,exercise.at) : []);
   moveText($("training-moves"),played);
   $("hint").disabled = $("reveal").disabled = !exercise || exercise.done || exercise.wait;
+  $("retry-training").hidden=!(exercise?.done && (exercise.card || exercise.start));
   $("continue-line").hidden=!(exercise?.done && exercise.line.source==="course");
   $("next").textContent = (exercise?.card || $("module").value==="errors") ? "Next position" : "Next line";
   status();
@@ -274,7 +275,7 @@ function showTraining() {
 function startLine(group, line, at = line.drillAt ?? data.starts[group]) {
   clearTimer();
   cancelPremove();
-  exercise = {group, line, white:papers[group].side, at, wrong:false, done:false, wait:false};
+  exercise = {group, line, start:{line,at}, white:papers[group].side, at, wrong:false, done:false, wait:false};
   selected = hinted = "";
   const side = exercise.white ? "White" : "Black";
   writeFeedback(`Training as ${side}`, "Перетащи фигуру или выбери её и нажми на поле назначения.");
@@ -290,6 +291,15 @@ function startCard(card) {
     `Move ${Math.floor(exercise.at/2)+1}`].filter(Boolean).join(" · ");
   writeFeedback("Find the move in your game", note+"\nНачни с проверки угроз соперника.");
   showTraining();
+}
+
+function retryTraining() {
+  if (!exercise?.done) return;
+  const {group, card, start} = exercise;
+  if (card) startCard(card);
+  else if (start) startLine(group,start.line,start.at);
+  else return;
+  $("next").focus({preventScroll:true});
 }
 
 function weighted(items, weight) {
@@ -598,6 +608,7 @@ $("training-review").addEventListener("click",()=>{
 });
 $("error-family").addEventListener("change",newExercise);
 $("hint").addEventListener("click",hint);
+$("retry-training").addEventListener("click",retryTraining);
 $("reveal").addEventListener("click",()=>{const move=allowed()[0];if(move){selected=hinted="";attempt(move,true);}});
 $("flip").addEventListener("click",()=>{flipped=!flipped;renderBoard();});
 $("theory-module").addEventListener("change",()=>{
